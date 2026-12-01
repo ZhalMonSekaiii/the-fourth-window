@@ -1,0 +1,554 @@
+{
+  "mode": "verify-all",
+  "passed": true,
+  "issues": [],
+  "keyframes_used": {
+    "start_campfire": 2.4,
+    "lantern_stowed": 7.4,
+    "lantern_lit": 9.0,
+    "bridge_reflections": 12.6,
+    "house4_warning": 25.4,
+    "house4_lightning": 31.45,
+    "house4_climax": 32.7,
+    "demo_end": 36.6,
+    "finale_darkness": 35.9
+  },
+  "webgl": {
+    "ok": true,
+    "contextType": "webgl2",
+    "contextLost": false,
+    "renderer": "WebKit WebGL",
+    "vendor": "WebKit",
+    "canvasWidth": 1920,
+    "canvasHeight": 1080,
+    "cssWidth": 1920,
+    "cssHeight": 1080,
+    "gameReady": true,
+    "hasStepFrame": true,
+    "hasAdvanceTo": true,
+    "hasGetAudioTimeline": true,
+    "hasDemoKeyframes": true
+  },
+  "lantern_contrast": {
+    "lit_center_300_luma": 48.29,
+    "stowed_center_300_luma": 32.38,
+    "center_300_drop": 15.91,
+    "lit_center_520_luma": 39.54,
+    "stowed_center_520_luma": 30.21,
+    "center_520_drop": 9.33,
+    "lit_full_luma": 31.94,
+    "stowed_full_luma": 27.22,
+    "full_luma_drop": 4.72
+  },
+  "shots": {
+    "01_start_campfire_hud": {
+      "target_sec": 2.4,
+      "image": {
+        "path": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\01_start_campfire_hud.png",
+        "width": 1920,
+        "height": 1080,
+        "mean_rgb": [
+          17.87,
+          30.86,
+          52.0
+        ],
+        "mean_luma": 29.4,
+        "std_luma": 17.37,
+        "center_520_luma": 43.47,
+        "center_300_luma": 48.83,
+        "pure_black_ratio": 0.0,
+        "near_black_ratio": 0.0,
+        "bright_pixel_ratio": 0.0036,
+        "is_blank": false
+      },
+      "hud": {
+        "present": true,
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n0 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.",
+        "svgCount": 1,
+        "chladniCanvases": [
+          {
+            "id": null,
+            "className": "hud-chladni-canvas",
+            "width": 112,
+            "height": 112,
+            "opacity": 1,
+            "nonZeroPixels": 8964,
+            "maxAlpha": 255
+          }
+        ],
+        "subtitleText": "Watchman. Only three houses are occupied tonight.",
+        "activeWordCount": 1,
+        "hasTwistClass": false,
+        "hasFourOfThree": false,
+        "gameState": {
+          "stage": 4,
+          "isDemoMode": true,
+          "simTime": 2.3999999999999964,
+          "playerPos": {
+            "x": -10,
+            "y": 0.22,
+            "z": 4.55
+          },
+          "lanternEquipped": true,
+          "lanternBlend": 1,
+          "surfaceType": "cobble",
+          "walkable": true,
+          "story": {
+            "act": 1,
+            "housesLit": 0,
+            "twistActive": false,
+            "mistParting": 0,
+            "house4DoorOpen": 0,
+            "lightningFlash": 0,
+            "cameraZoom": 0,
+            "lanternDying": 0
+          }
+        }
+      }
+    },
+    "02b_lantern_stowed": {
+      "target_sec": 7.4,
+      "image": {
+        "path": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\02b_lantern_stowed.png",
+        "width": 1920,
+        "height": 1080,
+        "mean_rgb": [
+          17.86,
+          28.25,
+          46.26
+        ],
+        "mean_luma": 27.22,
+        "std_luma": 15.7,
+        "center_520_luma": 30.21,
+        "center_300_luma": 32.38,
+        "pure_black_ratio": 0.0,
+        "near_black_ratio": 0.0,
+        "bright_pixel_ratio": 0.0023,
+        "is_blank": false
+      },
+      "hud": {
+        "present": true,
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n1 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.",
+        "svgCount": 1,
+        "chladniCanvases": [
+          {
+            "id": null,
+            "className": "hud-chladni-canvas",
+            "width": 112,
+            "height": 112,
+            "opacity": 1,
+            "nonZeroPixels": 8964,
+            "maxAlpha": 246
+          }
+        ],
+        "subtitleText": "Watchman. Only three houses are occupied tonight.",
+        "activeWordCount": 0,
+        "hasTwistClass": false,
+        "hasFourOfThree": false,
+        "gameState": {
+          "stage": 4,
+          "isDemoMode": true,
+          "simTime": 7.399999999999979,
+          "playerPos": {
+            "x": -3.9,
+            "y": 0.2372844428576548,
+            "z": 2.05
+          },
+          "lanternEquipped": false,
+          "lanternBlend": 0,
+          "surfaceType": "cobble",
+          "walkable": true,
+          "story": {
+            "act": 2,
+            "housesLit": 1,
+            "twistActive": false,
+            "mistParting": 0,
+            "house4DoorOpen": 0,
+            "lightningFlash": 0,
+            "cameraZoom": 0,
+            "lanternDying": 0
+          }
+        }
+      }
+    },
+    "02a_lantern_lit": {
+      "target_sec": 9.0,
+      "image": {
+        "path": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\02a_lantern_lit.png",
+        "width": 1920,
+        "height": 1080,
+        "mean_rgb": [
+          21.38,
+          33.13,
+          53.39
+        ],
+        "mean_luma": 31.94,
+        "std_luma": 17.56,
+        "center_520_luma": 39.54,
+        "center_300_luma": 48.29,
+        "pure_black_ratio": 0.0,
+        "near_black_ratio": 0.0,
+        "bright_pixel_ratio": 0.0026,
+        "is_blank": false
+      },
+      "hud": {
+        "present": true,
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n1 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.",
+        "svgCount": 1,
+        "chladniCanvases": [
+          {
+            "id": null,
+            "className": "hud-chladni-canvas",
+            "width": 112,
+            "height": 112,
+            "opacity": 1,
+            "nonZeroPixels": 8964,
+            "maxAlpha": 246
+          }
+        ],
+        "subtitleText": "Watchman. Only three houses are occupied tonight.",
+        "activeWordCount": 0,
+        "hasTwistClass": false,
+        "hasFourOfThree": false,
+        "gameState": {
+          "stage": 4,
+          "isDemoMode": true,
+          "simTime": 9,
+          "playerPos": {
+            "x": -3.9,
+            "y": 0.2372844428576548,
+            "z": 2.05
+          },
+          "lanternEquipped": true,
+          "lanternBlend": 0.9972325781518618,
+          "surfaceType": "cobble",
+          "walkable": true,
+          "story": {
+            "act": 2,
+            "housesLit": 1,
+            "twistActive": false,
+            "mistParting": 0,
+            "house4DoorOpen": 0,
+            "lightningFlash": 0,
+            "cameraZoom": 0,
+            "lanternDying": 0
+          }
+        }
+      }
+    },
+    "03_bridge_water_reflections": {
+      "target_sec": 12.6,
+      "image": {
+        "path": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\03_bridge_water_reflections.png",
+        "width": 1920,
+        "height": 1080,
+        "mean_rgb": [
+          23.79,
+          34.58,
+          52.24
+        ],
+        "mean_luma": 33.37,
+        "std_luma": 19.67,
+        "center_520_luma": 34.85,
+        "center_300_luma": 39.5,
+        "pure_black_ratio": 0.0,
+        "near_black_ratio": 0.0,
+        "bright_pixel_ratio": 0.0038,
+        "is_blank": false
+      },
+      "hud": {
+        "present": true,
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n1 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.",
+        "svgCount": 1,
+        "chladniCanvases": [
+          {
+            "id": null,
+            "className": "hud-chladni-canvas",
+            "width": 112,
+            "height": 112,
+            "opacity": 1,
+            "nonZeroPixels": 8964,
+            "maxAlpha": 246
+          }
+        ],
+        "subtitleText": "Watchman. Only three houses are occupied tonight.",
+        "activeWordCount": 0,
+        "hasTwistClass": false,
+        "hasFourOfThree": false,
+        "gameState": {
+          "stage": 4,
+          "isDemoMode": true,
+          "simTime": 12.6,
+          "playerPos": {
+            "x": 4,
+            "y": 1.18,
+            "z": -0.1
+          },
+          "lanternEquipped": true,
+          "lanternBlend": 1,
+          "surfaceType": "bridge",
+          "walkable": true,
+          "story": {
+            "act": 3,
+            "housesLit": 1,
+            "twistActive": false,
+            "mistParting": 0,
+            "house4DoorOpen": 0,
+            "lightningFlash": 0,
+            "cameraZoom": 0,
+            "lanternDying": 0
+          }
+        }
+      }
+    },
+    "04_house4_climax_reveal": {
+      "target_sec": 32.7,
+      "image": {
+        "path": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\04_house4_climax_reveal.png",
+        "width": 1920,
+        "height": 1080,
+        "mean_rgb": [
+          28.38,
+          43.93,
+          64.62
+        ],
+        "mean_luma": 41.66,
+        "std_luma": 20.52,
+        "center_520_luma": 60.67,
+        "center_300_luma": 67.38,
+        "pure_black_ratio": 0.0,
+        "near_black_ratio": 0.0,
+        "bright_pixel_ratio": 0.004,
+        "is_blank": false
+      },
+      "hud": {
+        "present": true,
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n4 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nCome inside.",
+        "svgCount": 1,
+        "chladniCanvases": [
+          {
+            "id": null,
+            "className": "hud-chladni-canvas",
+            "width": 112,
+            "height": 112,
+            "opacity": 1,
+            "nonZeroPixels": 9020,
+            "maxAlpha": 255
+          }
+        ],
+        "subtitleText": "Come inside.",
+        "activeWordCount": 1,
+        "hasTwistClass": true,
+        "hasFourOfThree": true,
+        "gameState": {
+          "stage": 4,
+          "isDemoMode": true,
+          "simTime": 32.69999999999909,
+          "playerPos": {
+            "x": 21.4,
+            "y": 0.22,
+            "z": -2.5
+          },
+          "lanternEquipped": true,
+          "lanternBlend": 1,
+          "surfaceType": "porch",
+          "walkable": true,
+          "story": {
+            "act": 5,
+            "housesLit": 4,
+            "twistActive": true,
+            "mistParting": 1,
+            "house4DoorOpen": 1,
+            "lightningFlash": 0.68,
+            "cameraZoom": 1,
+            "lanternDying": 0
+          }
+        }
+      }
+    }
+  },
+  "milestone_04_path": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\milestones\\04_story_final.png",
+  "copied_artifacts": {
+    "01_start_campfire_hud": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\01_start_campfire_hud.png",
+    "02b_lantern_stowed": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\02b_lantern_stowed.png",
+    "02a_lantern_lit": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\02a_lantern_lit.png",
+    "03_bridge_water_reflections": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\03_bridge_water_reflections.png",
+    "04_house4_climax_reveal": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\04_house4_climax_reveal.png",
+    "04_story_final": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\04_story_final.png"
+  },
+  "audio_timeline_path": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\audio_timeline.json",
+  "audio_timeline_audit": {
+    "passed": true,
+    "count": 32,
+    "voice_ids": [
+      "intro",
+      "warning",
+      "whisper"
+    ],
+    "sfx_ids": [
+      "bassSting",
+      "bell",
+      "doorCreak",
+      "footstep",
+      "lanternClick",
+      "lanternDie",
+      "radioStatic",
+      "thunder"
+    ],
+    "last_time_ms": 33833.0,
+    "issues": []
+  },
+  "offline_audio_audit": {
+    "passed": true,
+    "exists": true,
+    "entries_checked": 24,
+    "clipped_total": 0,
+    "dialogue_summaries": {
+      "intro": {
+        "durationMs": 3872,
+        "peakAmplitude": 0.7885,
+        "rmsDbfs": -14.22,
+        "clippedSamples": 0,
+        "wordCount": 7,
+        "monotonic": true
+      },
+      "warning": {
+        "durationMs": 4015,
+        "peakAmplitude": 0.7876,
+        "rmsDbfs": -14.65,
+        "clippedSamples": 0,
+        "wordCount": 10,
+        "monotonic": true
+      },
+      "whisper": {
+        "durationMs": 1855,
+        "peakAmplitude": 0.8687,
+        "rmsDbfs": -15.84,
+        "clippedSamples": 0,
+        "wordCount": 2,
+        "monotonic": true
+      }
+    },
+    "issues": []
+  },
+  "manual_controls": {
+    "passed": true,
+    "issues": [],
+    "wasd_pixel_diff": 8.956,
+    "center_300_luma_lit": 38.86,
+    "center_300_luma_stowed": 30.74,
+    "center_300_luma_relit": 39.02,
+    "stow_luma_drop": 8.12,
+    "relit_luma_gain": 8.28,
+    "states": {
+      "init": {
+        "stage": 4,
+        "isDemoMode": false,
+        "simTime": 0.33326666666666654,
+        "playerPos": {
+          "x": -11.2,
+          "y": 0.22,
+          "z": 5.2
+        },
+        "lanternEquipped": true,
+        "lanternBlend": 1,
+        "surfaceType": "cobble",
+        "walkable": true,
+        "story": {
+          "act": 1,
+          "housesLit": 0,
+          "twistActive": false,
+          "mistParting": 0,
+          "house4DoorOpen": 0,
+          "lightningFlash": 0,
+          "cameraZoom": 0,
+          "lanternDying": 0
+        }
+      },
+      "moved": {
+        "stage": 4,
+        "isDemoMode": false,
+        "simTime": 2.1166666666666645,
+        "playerPos": {
+          "x": -9.269598487360735,
+          "y": 0.22,
+          "z": 6.610678028467151
+        },
+        "lanternEquipped": true,
+        "lanternBlend": 1,
+        "surfaceType": "mud",
+        "walkable": true,
+        "story": {
+          "act": 1,
+          "housesLit": 0,
+          "twistActive": false,
+          "mistParting": 0,
+          "house4DoorOpen": 0,
+          "lightningFlash": 0,
+          "cameraZoom": 0,
+          "lanternDying": 0
+        }
+      },
+      "stowed": {
+        "stage": 4,
+        "isDemoMode": false,
+        "simTime": 3.7166666666666623,
+        "playerPos": {
+          "x": -9.269598487360735,
+          "y": 0.22,
+          "z": 6.610678028467151
+        },
+        "lanternEquipped": false,
+        "lanternBlend": 0.0064753639393314395,
+        "surfaceType": "mud",
+        "walkable": true,
+        "story": {
+          "act": 1,
+          "housesLit": 0,
+          "twistActive": false,
+          "mistParting": 0,
+          "house4DoorOpen": 0,
+          "lightningFlash": 0,
+          "cameraZoom": 0,
+          "lanternDying": 0
+        }
+      },
+      "relit": {
+        "stage": 4,
+        "isDemoMode": false,
+        "simTime": 5.333266666666662,
+        "playerPos": {
+          "x": -9.269598487360735,
+          "y": 0.22,
+          "z": 6.610678028467151
+        },
+        "lanternEquipped": true,
+        "lanternBlend": 0.9935246360606685,
+        "surfaceType": "mud",
+        "walkable": true,
+        "story": {
+          "act": 1,
+          "housesLit": 0,
+          "twistActive": false,
+          "mistParting": 0,
+          "house4DoorOpen": 0,
+          "lightningFlash": 0,
+          "cameraZoom": 0,
+          "lanternDying": 0
+        }
+      }
+    },
+    "diagnostics": {
+      "console_errors": [],
+      "console_warnings": [],
+      "page_errors": [],
+      "failed_requests": []
+    }
+  },
+  "diagnostics": {
+    "console_errors": [],
+    "console_warnings": [],
+    "page_errors": [],
+    "failed_requests": []
+  }
+}

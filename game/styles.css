@@ -1,0 +1,346 @@
+/* THE FOURTH WINDOW — Minimal Diegetic HUD & Editorial Typography */
+
+:root {
+  --void-ink: #080f18;
+  --void-ink-rgb: 8, 15, 24;
+  --ivory-lantern: #f5efe6;
+  --silver-mist: #d8e2ec;
+  --slate-muted: #6b7c90;
+  --slate-soft: #9fb0c2;
+  --brass-dim: #b59a6e;
+  --ember-crimson: #ff5a4f;
+  --ember-crimson-rgb: 255, 90, 79;
+
+  --font-editorial: Georgia, 'Times New Roman', serif;
+  --font-hud: 'Bahnschrift', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--void-ink);
+  color: var(--ivory-lantern);
+  font-family: var(--font-hud);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#game-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#hud-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+ * Top-Left Minimal Diegetic Watchman Readout & Fade-Out Controls Hint
+ * -------------------------------------------------------------------------- */
+
+.hud-watchman {
+  position: absolute;
+  top: clamp(22px, 3.2vh, 38px);
+  left: clamp(26px, 3.2vw, 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.hud-readout-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.62em;
+  font-family: var(--font-hud);
+  font-size: clamp(13px, 1.06vw, 17px);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  text-shadow:
+    0 1px 10px rgba(var(--void-ink-rgb), 0.94),
+    0 0 22px rgba(var(--void-ink-rgb), 0.78);
+}
+
+.hud-time {
+  color: rgba(245, 239, 230, 0.92);
+}
+
+.hud-sep {
+  color: var(--slate-muted);
+  opacity: 0.78;
+}
+
+.hud-houses-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+.hud-houses-label {
+  color: var(--slate-soft);
+  opacity: 0.88;
+}
+
+.hud-houses-count {
+  color: var(--ivory-lantern);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.hud-houses-count.is-twist {
+  color: #ff695e;
+  font-weight: 700;
+  text-shadow:
+    0 1px 4px rgba(var(--void-ink-rgb), 1),
+    0 2px 12px rgba(var(--void-ink-rgb), 0.98),
+    0 0 18px rgba(var(--ember-crimson-rgb), 0.72),
+    0 0 32px rgba(var(--ember-crimson-rgb), 0.38);
+}
+
+.hud-controls {
+  font-family: var(--font-hud);
+  font-size: clamp(11px, 0.82vw, 13px);
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  line-height: 1.25;
+  color: rgba(159, 176, 194, 0.78);
+  text-shadow:
+    0 1px 8px rgba(var(--void-ink-rgb), 0.94),
+    0 0 16px rgba(var(--void-ink-rgb), 0.72);
+  will-change: opacity;
+}
+
+.hud-controls .hud-key {
+  color: rgba(245, 239, 230, 0.86);
+  font-weight: 500;
+}
+
+.hud-controls .hud-ctrl-sep {
+  color: var(--slate-muted);
+  margin: 0 0.48em;
+  opacity: 0.72;
+}
+
+/* --------------------------------------------------------------------------
+ * Top-Right Minimal Diegetic Brass & Slate Compass Rose
+ * -------------------------------------------------------------------------- */
+
+.hud-compass {
+  position: absolute;
+  top: clamp(20px, 2.9vh, 36px);
+  right: clamp(26px, 3.2vw, 48px);
+  width: clamp(58px, 3.5vw, 66px);
+  height: clamp(58px, 3.5vw, 66px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 10px rgba(var(--void-ink-rgb), 0.86));
+}
+
+.hud-compass-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.hud-compass-dial {
+  transform-origin: 32px 32px;
+  will-change: transform;
+}
+
+/* --------------------------------------------------------------------------
+ * Subtle Diegetic Manual Interact Prompt
+ * -------------------------------------------------------------------------- */
+
+.hud-interact {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(132px, 16.5vh, 184px);
+  transform: translateX(-50%);
+  font-family: var(--font-hud);
+  font-size: clamp(12px, 0.95vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: rgba(245, 239, 230, 0.92);
+  text-shadow:
+    0 1px 10px rgba(var(--void-ink-rgb), 0.96),
+    0 0 22px rgba(var(--void-ink-rgb), 0.82);
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(181, 154, 110, 0.42);
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+/* --------------------------------------------------------------------------
+ * Bottom-Center Editorial Kinetic Subtitles + Live 56x56 Chladni Disc
+ * -------------------------------------------------------------------------- */
+
+.hud-caption-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: clamp(64px, 8.8vh, 108px) clamp(28px, 5vw, 84px) clamp(26px, 4.1vh, 48px);
+  background: linear-gradient(
+    to top,
+    rgba(var(--void-ink-rgb), 0.84) 0%,
+    rgba(var(--void-ink-rgb), 0.36) 55%,
+    rgba(var(--void-ink-rgb), 0) 100%
+  );
+  opacity: 0;
+  will-change: opacity;
+}
+
+.hud-caption-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 1.55vw, 24px);
+  max-width: min(920px, 86vw);
+}
+
+.hud-chladni-wrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 12px rgba(var(--void-ink-rgb), 0.92));
+}
+
+.hud-chladni-canvas {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+
+.hud-subtitle-text {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(26px, 2.15vw, 38px);
+  font-weight: 400;
+  line-height: 1.32;
+  letter-spacing: 0.01em;
+  text-align: left;
+  color: var(--slate-muted);
+  max-width: 34ch;
+  text-shadow:
+    0 2px 14px rgba(var(--void-ink-rgb), 0.94),
+    0 1px 3px rgba(var(--void-ink-rgb), 0.98);
+}
+
+.hud-caption-stage.is-whisper .hud-subtitle-text {
+  letter-spacing: 0.035em;
+  font-style: italic;
+}
+
+.hud-word {
+  display: inline-block;
+  color: var(--slate-muted);
+  opacity: 0.84;
+  transform: translateY(0px);
+  will-change: transform, color, opacity;
+}
+
+.hud-word.is-spoken {
+  color: var(--ivory-lantern);
+  opacity: 0.95;
+}
+
+.hud-word.is-active {
+  color: var(--ivory-lantern);
+  opacity: 1;
+  transform: translateY(-1.5px);
+  text-shadow:
+    0 0 18px rgba(245, 239, 230, 0.34),
+    0 2px 14px rgba(var(--void-ink-rgb), 0.96),
+    0 1px 3px rgba(var(--void-ink-rgb), 0.98);
+}
+
+.hud-caption-stage.is-whisper .hud-chladni-wrap {
+  filter:
+    drop-shadow(0 0 10px rgba(var(--ember-crimson-rgb), 0.44))
+    drop-shadow(0 2px 12px rgba(var(--void-ink-rgb), 0.96));
+}
+
+.hud-caption-stage.is-whisper .hud-word.is-spoken {
+  color: #ff6c61;
+  opacity: 0.96;
+  text-shadow:
+    0 1px 4px rgba(var(--void-ink-rgb), 1),
+    0 2px 16px rgba(var(--void-ink-rgb), 0.98),
+    0 0 16px rgba(var(--ember-crimson-rgb), 0.46);
+}
+
+.hud-caption-stage.is-whisper .hud-word.is-active {
+  color: #ff7a6f;
+  opacity: 1;
+  transform: translateY(-1.5px);
+  text-shadow:
+    0 1px 4px rgba(var(--void-ink-rgb), 1),
+    0 2px 16px rgba(var(--void-ink-rgb), 0.99),
+    0 0 24px rgba(var(--ember-crimson-rgb), 0.72),
+    0 0 10px rgba(255, 196, 188, 0.36);
+}
+
+/* --------------------------------------------------------------------------
+ * Finale Rain-Vignette Fade Overlay (tinted midnight slate, never #000000)
+ * -------------------------------------------------------------------------- */
+
+.hud-fade-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    rgba(var(--void-ink-rgb), 0.72) 0%,
+    rgba(var(--void-ink-rgb), 0.94) 68%,
+    rgba(var(--void-ink-rgb), 0.99) 100%
+  );
+  will-change: opacity;
+}
+
+@media (max-width: 760px) {
+  .hud-caption-inner {
+    gap: 14px;
+  }
+
+  .hud-subtitle-text {
+    font-size: clamp(20px, 4.4vw, 28px);
+    max-width: 24ch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-word.is-active {
+    transform: none;
+  }
+}

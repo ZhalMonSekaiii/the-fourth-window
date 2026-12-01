@@ -1,0 +1,412 @@
+[
+  {
+    "timeMs": 550,
+    "type": "voice",
+    "id": "intro",
+    "preset": "radio",
+    "text": "Watchman. Only three houses are occupied tonight.",
+    "words": [
+      {
+        "word": "Watchman.",
+        "startMs": 145,
+        "endMs": 674
+      },
+      {
+        "word": "Only",
+        "startMs": 933,
+        "endMs": 1324
+      },
+      {
+        "word": "three",
+        "startMs": 1364,
+        "endMs": 1656
+      },
+      {
+        "word": "houses",
+        "startMs": 1696,
+        "endMs": 2170
+      },
+      {
+        "word": "are",
+        "startMs": 2210,
+        "endMs": 2420
+      },
+      {
+        "word": "occupied",
+        "startMs": 2460,
+        "endMs": 3147
+      },
+      {
+        "word": "tonight.",
+        "startMs": 3187,
+        "endMs": 3687
+      }
+    ],
+    "durationMs": 3872,
+    "params": null
+  },
+  {
+    "timeMs": 4333,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 0
+    },
+    "words": null
+  },
+  {
+    "timeMs": 5400,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 1
+    },
+    "words": null
+  },
+  {
+    "timeMs": 5650,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 2
+    },
+    "words": null
+  },
+  {
+    "timeMs": 6217,
+    "type": "sfx",
+    "id": "lanternClick",
+    "params": {
+      "equip": false
+    },
+    "words": null
+  },
+  {
+    "timeMs": 6350,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 3
+    },
+    "words": null
+  },
+  {
+    "timeMs": 8117,
+    "type": "sfx",
+    "id": "lanternClick",
+    "params": {
+      "equip": true
+    },
+    "words": null
+  },
+  {
+    "timeMs": 9400,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 0
+    },
+    "words": null
+  },
+  {
+    "timeMs": 10183,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 1
+    },
+    "words": null
+  },
+  {
+    "timeMs": 10733,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 2
+    },
+    "words": null
+  },
+  {
+    "timeMs": 11333,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "bridge",
+      "variant": 3
+    },
+    "words": null
+  },
+  {
+    "timeMs": 11883,
+    "type": "sfx",
+    "id": "bell",
+    "params": {
+      "volume": 0.72
+    },
+    "words": null
+  },
+  {
+    "timeMs": 11917,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "bridge",
+      "variant": 0
+    },
+    "words": null
+  },
+  {
+    "timeMs": 12483,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "bridge",
+      "variant": 1
+    },
+    "words": null
+  },
+  {
+    "timeMs": 13233,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "bridge",
+      "variant": 2
+    },
+    "words": null
+  },
+  {
+    "timeMs": 13867,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "bridge",
+      "variant": 3
+    },
+    "words": null
+  },
+  {
+    "timeMs": 14850,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 0
+    },
+    "words": null
+  },
+  {
+    "timeMs": 15767,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 1
+    },
+    "words": null
+  },
+  {
+    "timeMs": 16917,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 2
+    },
+    "words": null
+  },
+  {
+    "timeMs": 18150,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 3
+    },
+    "words": null
+  },
+  {
+    "timeMs": 19617,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 0
+    },
+    "words": null
+  },
+  {
+    "timeMs": 21033,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 1
+    },
+    "words": null
+  },
+  {
+    "timeMs": 22567,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 2
+    },
+    "words": null
+  },
+  {
+    "timeMs": 22817,
+    "type": "voice",
+    "id": "warning",
+    "preset": "radio",
+    "text": "Wait. House four is empty. Do not open the door.",
+    "words": [
+      {
+        "word": "Wait.",
+        "startMs": 145,
+        "endMs": 475
+      },
+      {
+        "word": "House",
+        "startMs": 734,
+        "endMs": 1082
+      },
+      {
+        "word": "four",
+        "startMs": 1122,
+        "endMs": 1424
+      },
+      {
+        "word": "is",
+        "startMs": 1464,
+        "endMs": 1613
+      },
+      {
+        "word": "empty.",
+        "startMs": 1653,
+        "endMs": 2118
+      },
+      {
+        "word": "Do",
+        "startMs": 2377,
+        "endMs": 2581
+      },
+      {
+        "word": "not",
+        "startMs": 2621,
+        "endMs": 2900
+      },
+      {
+        "word": "open",
+        "startMs": 2940,
+        "endMs": 3332
+      },
+      {
+        "word": "the",
+        "startMs": 3372,
+        "endMs": 3494
+      },
+      {
+        "word": "door.",
+        "startMs": 3534,
+        "endMs": 3830
+      }
+    ],
+    "durationMs": 4015,
+    "params": null
+  },
+  {
+    "timeMs": 24583,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "cobble",
+      "variant": 3
+    },
+    "words": null
+  },
+  {
+    "timeMs": 27467,
+    "type": "sfx",
+    "id": "footstep",
+    "params": {
+      "surface": "porch",
+      "variant": 0
+    },
+    "words": null
+  },
+  {
+    "timeMs": 28417,
+    "type": "sfx",
+    "id": "radioStatic",
+    "params": {
+      "durationSec": 0.9
+    },
+    "words": null
+  },
+  {
+    "timeMs": 28883,
+    "type": "sfx",
+    "id": "doorCreak",
+    "params": {
+      "durationSec": 2.5
+    },
+    "words": null
+  },
+  {
+    "timeMs": 31383,
+    "type": "sfx",
+    "id": "thunder",
+    "params": {
+      "intensity": 1
+    },
+    "words": null
+  },
+  {
+    "timeMs": 31383,
+    "type": "sfx",
+    "id": "bassSting",
+    "params": {
+      "intensity": 1
+    },
+    "words": null
+  },
+  {
+    "timeMs": 31733,
+    "type": "voice",
+    "id": "whisper",
+    "preset": "whisper",
+    "text": "Come inside.",
+    "words": [
+      {
+        "word": "Come",
+        "startMs": 85,
+        "endMs": 457
+      },
+      {
+        "word": "inside.",
+        "startMs": 626,
+        "endMs": 1315
+      }
+    ],
+    "durationMs": 1855,
+    "params": null
+  },
+  {
+    "timeMs": 33833,
+    "type": "sfx",
+    "id": "lanternDie",
+    "params": {
+      "durationSec": 1.9
+    },
+    "words": null
+  }
+]

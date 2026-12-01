@@ -1,0 +1,667 @@
+{
+  "generatedAt": "2026-12-01T09:34:39.673Z",
+  "sampleRate": 48000,
+  "passed": true,
+  "failures": [],
+  "dialogue": {
+    "intro": {
+      "text": "Watchman. Only three houses are occupied tonight.",
+      "preset": "radio",
+      "wavFile": "capture/audio_verify/intro.wav",
+      "wavBytes": 371756,
+      "metrics": {
+        "sampleCount": 185856,
+        "sampleRate": 48000,
+        "durationMs": 3872,
+        "peakAmplitude": 0.7885,
+        "peakDbfs": -2.06,
+        "rmsDbfs": -14.22,
+        "activeRmsDbfs": -11.94,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1335,
+        "spectral": {
+          "below340HzRatio": 0.0162,
+          "speechBand340to2900HzRatio": 0.9622,
+          "above2900HzRatio": 0.0217,
+          "centroidHz": 955.1
+        }
+      },
+      "wordTiming": {
+        "wordCount": 7,
+        "monotonic": true,
+        "issues": [],
+        "words": [
+          {
+            "word": "Watchman.",
+            "startMs": 145,
+            "endMs": 674
+          },
+          {
+            "word": "Only",
+            "startMs": 933,
+            "endMs": 1324
+          },
+          {
+            "word": "three",
+            "startMs": 1364,
+            "endMs": 1656
+          },
+          {
+            "word": "houses",
+            "startMs": 1696,
+            "endMs": 2170
+          },
+          {
+            "word": "are",
+            "startMs": 2210,
+            "endMs": 2420
+          },
+          {
+            "word": "occupied",
+            "startMs": 2460,
+            "endMs": 3147
+          },
+          {
+            "word": "tonight.",
+            "startMs": 3187,
+            "endMs": 3687
+          }
+        ],
+        "envelopeFrameCount": 233,
+        "midSampleTelemetry": {
+          "activeWordIndex": 3,
+          "energy": 0.5912959999999998,
+          "f1": 734.544,
+          "f2": 1211.368,
+          "f3": 2480.912,
+          "voiced": false
+        }
+      },
+      "checks": {
+        "durOk": true,
+        "clipOk": true,
+        "rmsOk": true,
+        "bandOk": true,
+        "wordsOk": true
+      }
+    },
+    "warning": {
+      "text": "Wait. House four is empty. Do not open the door.",
+      "preset": "radio",
+      "wavFile": "capture/audio_verify/warning.wav",
+      "wavBytes": 385484,
+      "metrics": {
+        "sampleCount": 192720,
+        "sampleRate": 48000,
+        "durationMs": 4015,
+        "peakAmplitude": 0.7876,
+        "peakDbfs": -2.07,
+        "rmsDbfs": -14.65,
+        "activeRmsDbfs": -11.94,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1451.1,
+        "spectral": {
+          "below340HzRatio": 0.0161,
+          "speechBand340to2900HzRatio": 0.9552,
+          "above2900HzRatio": 0.0287,
+          "centroidHz": 955.3
+        }
+      },
+      "wordTiming": {
+        "wordCount": 10,
+        "monotonic": true,
+        "issues": [],
+        "words": [
+          {
+            "word": "Wait.",
+            "startMs": 145,
+            "endMs": 475
+          },
+          {
+            "word": "House",
+            "startMs": 734,
+            "endMs": 1082
+          },
+          {
+            "word": "four",
+            "startMs": 1122,
+            "endMs": 1424
+          },
+          {
+            "word": "is",
+            "startMs": 1464,
+            "endMs": 1613
+          },
+          {
+            "word": "empty.",
+            "startMs": 1653,
+            "endMs": 2118
+          },
+          {
+            "word": "Do",
+            "startMs": 2377,
+            "endMs": 2581
+          },
+          {
+            "word": "not",
+            "startMs": 2621,
+            "endMs": 2900
+          },
+          {
+            "word": "open",
+            "startMs": 2940,
+            "endMs": 3332
+          },
+          {
+            "word": "the",
+            "startMs": 3372,
+            "endMs": 3494
+          },
+          {
+            "word": "door.",
+            "startMs": 3534,
+            "endMs": 3830
+          }
+        ],
+        "envelopeFrameCount": 241,
+        "midSampleTelemetry": {
+          "activeWordIndex": 4,
+          "energy": 0.24077499999999996,
+          "f1": 265,
+          "f2": 1050.595,
+          "f3": 2280,
+          "voiced": true
+        }
+      },
+      "checks": {
+        "durOk": true,
+        "clipOk": true,
+        "rmsOk": true,
+        "bandOk": true,
+        "wordsOk": true
+      }
+    },
+    "whisper": {
+      "text": "Come inside.",
+      "preset": "whisper",
+      "wavFile": "capture/audio_verify/whisper.wav",
+      "wavBytes": 178124,
+      "metrics": {
+        "sampleCount": 89040,
+        "sampleRate": 48000,
+        "durationMs": 1855,
+        "peakAmplitude": 0.8687,
+        "peakDbfs": -1.22,
+        "rmsDbfs": -15.84,
+        "activeRmsDbfs": -12.58,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1530.5,
+        "spectral": {
+          "below340HzRatio": 0.0778,
+          "speechBand340to2900HzRatio": 0.7423,
+          "above2900HzRatio": 0.18,
+          "centroidHz": 1772.3
+        }
+      },
+      "wordTiming": {
+        "wordCount": 2,
+        "monotonic": true,
+        "issues": [],
+        "words": [
+          {
+            "word": "Come",
+            "startMs": 85,
+            "endMs": 457
+          },
+          {
+            "word": "inside.",
+            "startMs": 626,
+            "endMs": 1315
+          }
+        ],
+        "envelopeFrameCount": 112,
+        "midSampleTelemetry": {
+          "activeWordIndex": 1,
+          "energy": 0.6468600000000001,
+          "f1": 336.34000000000003,
+          "f2": 1741.68,
+          "f3": 2709.85,
+          "voiced": false
+        }
+      },
+      "checks": {
+        "durOk": true,
+        "clipOk": true,
+        "rmsOk": true,
+        "bandOk": true,
+        "wordsOk": true
+      }
+    }
+  },
+  "dialogueTestConcat": {
+    "wavFile": "capture/audio_verify/dialogue_test.wav",
+    "wavBytes": 1050476,
+    "metrics": {
+      "sampleCount": 525216,
+      "sampleRate": 48000,
+      "durationMs": 10942,
+      "peakAmplitude": 0.8687,
+      "peakDbfs": -1.22,
+      "rmsDbfs": -15.17,
+      "activeRmsDbfs": -11.94,
+      "clippedSamples": 0,
+      "zeroCrossingRateHz": 1264.3,
+      "spectral": {
+        "below340HzRatio": 0.0251,
+        "speechBand340to2900HzRatio": 0.9279,
+        "above2900HzRatio": 0.047,
+        "centroidHz": 1073.2
+      }
+    }
+  },
+  "fallbackG2PTest": {
+    "text": "Cold mist drifts over the quiet river.",
+    "metrics": {
+      "sampleCount": 145488,
+      "sampleRate": 48000,
+      "durationMs": 3031,
+      "peakAmplitude": 0.8196,
+      "peakDbfs": -1.73,
+      "rmsDbfs": -14.09,
+      "activeRmsDbfs": -11.98,
+      "clippedSamples": 0,
+      "zeroCrossingRateHz": 1524.6,
+      "spectral": {
+        "below340HzRatio": 0.0136,
+        "speechBand340to2900HzRatio": 0.9345,
+        "above2900HzRatio": 0.0519,
+        "centroidHz": 1193.7
+      }
+    },
+    "wordCount": 7,
+    "monotonic": true
+  },
+  "sfxTestShowcase": {
+    "wavFile": "capture/audio_verify/sfx_test.wav",
+    "wavBytes": 1632044,
+    "metrics": {
+      "sampleCount": 816000,
+      "sampleRate": 48000,
+      "durationMs": 17000,
+      "peakAmplitude": 0.8809,
+      "peakDbfs": -1.1,
+      "rmsDbfs": -19.95,
+      "activeRmsDbfs": -16.21,
+      "clippedSamples": 0,
+      "zeroCrossingRateHz": 2338.5,
+      "spectral": {
+        "below340HzRatio": 0.4051,
+        "speechBand340to2900HzRatio": 0.4368,
+        "above2900HzRatio": 0.1581,
+        "centroidHz": 1415
+      }
+    }
+  },
+  "sfxGenerators": {
+    "rainLoop": {
+      "metrics": {
+        "sampleCount": 288000,
+        "sampleRate": 48000,
+        "durationMs": 6000,
+        "peakAmplitude": 0.5316,
+        "peakDbfs": -5.49,
+        "rmsDbfs": -18.64,
+        "activeRmsDbfs": -17.95,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 2886.4,
+        "spectral": {
+          "below340HzRatio": 0.2667,
+          "speechBand340to2900HzRatio": 0.6119,
+          "above2900HzRatio": 0.1214,
+          "centroidHz": 1505.5
+        }
+      },
+      "ok": true
+    },
+    "villageBell": {
+      "metrics": {
+        "sampleCount": 235200,
+        "sampleRate": 48000,
+        "durationMs": 4900,
+        "peakAmplitude": 0.8216,
+        "peakDbfs": -1.71,
+        "rmsDbfs": -23.31,
+        "activeRmsDbfs": -18.62,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 225.5,
+        "spectral": {
+          "below340HzRatio": 0.7941,
+          "speechBand340to2900HzRatio": 0.2057,
+          "above2900HzRatio": 0.0003,
+          "centroidHz": 272
+        }
+      },
+      "ok": true
+    },
+    "thunderCrack": {
+      "metrics": {
+        "sampleCount": 220800,
+        "sampleRate": 48000,
+        "durationMs": 4600,
+        "peakAmplitude": 0.8506,
+        "peakDbfs": -1.41,
+        "rmsDbfs": -21.99,
+        "activeRmsDbfs": -17.68,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 216.3,
+        "spectral": {
+          "below340HzRatio": 0.8714,
+          "speechBand340to2900HzRatio": 0.0816,
+          "above2900HzRatio": 0.0469,
+          "centroidHz": 457.7
+        }
+      },
+      "ok": true
+    },
+    "footstepCobble0": {
+      "metrics": {
+        "sampleCount": 12000,
+        "sampleRate": 48000,
+        "durationMs": 250,
+        "peakAmplitude": 0.696,
+        "peakDbfs": -3.15,
+        "rmsDbfs": -20.21,
+        "activeRmsDbfs": -14.64,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 4384,
+        "spectral": {
+          "below340HzRatio": 0.6212,
+          "speechBand340to2900HzRatio": 0.1649,
+          "above2900HzRatio": 0.2139,
+          "centroidHz": 1590.3
+        }
+      },
+      "ok": true
+    },
+    "footstepCobble1": {
+      "metrics": {
+        "sampleCount": 12000,
+        "sampleRate": 48000,
+        "durationMs": 250,
+        "peakAmplitude": 0.696,
+        "peakDbfs": -3.15,
+        "rmsDbfs": -19.99,
+        "activeRmsDbfs": -14.39,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 4472,
+        "spectral": {
+          "below340HzRatio": 0.6417,
+          "speechBand340to2900HzRatio": 0.1381,
+          "above2900HzRatio": 0.2202,
+          "centroidHz": 1627.1
+        }
+      },
+      "ok": true
+    },
+    "footstepBridge0": {
+      "metrics": {
+        "sampleCount": 12000,
+        "sampleRate": 48000,
+        "durationMs": 250,
+        "peakAmplitude": 0.696,
+        "peakDbfs": -3.15,
+        "rmsDbfs": -18.18,
+        "activeRmsDbfs": -14.92,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 228,
+        "spectral": {
+          "below340HzRatio": 0.8901,
+          "speechBand340to2900HzRatio": 0.1083,
+          "above2900HzRatio": 0.0016,
+          "centroidHz": 174.2
+        }
+      },
+      "ok": true
+    },
+    "footstepBridge1": {
+      "metrics": {
+        "sampleCount": 12000,
+        "sampleRate": 48000,
+        "durationMs": 250,
+        "peakAmplitude": 0.696,
+        "peakDbfs": -3.15,
+        "rmsDbfs": -17.95,
+        "activeRmsDbfs": -14.64,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 184,
+        "spectral": {
+          "below340HzRatio": 0.915,
+          "speechBand340to2900HzRatio": 0.0834,
+          "above2900HzRatio": 0.0016,
+          "centroidHz": 157.7
+        }
+      },
+      "ok": true
+    },
+    "footstepMud0": {
+      "metrics": {
+        "sampleCount": 13440,
+        "sampleRate": 48000,
+        "durationMs": 280,
+        "peakAmplitude": 0.696,
+        "peakDbfs": -3.15,
+        "rmsDbfs": -16.93,
+        "activeRmsDbfs": -12.84,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1521.4,
+        "spectral": {
+          "below340HzRatio": 0.9249,
+          "speechBand340to2900HzRatio": 0.072,
+          "above2900HzRatio": 0.003,
+          "centroidHz": 144.3
+        }
+      },
+      "ok": true
+    },
+    "footstepPorch0": {
+      "metrics": {
+        "sampleCount": 14400,
+        "sampleRate": 48000,
+        "durationMs": 300,
+        "peakAmplitude": 0.696,
+        "peakDbfs": -3.15,
+        "rmsDbfs": -19.63,
+        "activeRmsDbfs": -15.71,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1396.7,
+        "spectral": {
+          "below340HzRatio": 0.7243,
+          "speechBand340to2900HzRatio": 0.2666,
+          "above2900HzRatio": 0.0091,
+          "centroidHz": 472.5
+        }
+      },
+      "ok": true
+    },
+    "lanternEquip": {
+      "metrics": {
+        "sampleCount": 16320,
+        "sampleRate": 48000,
+        "durationMs": 340,
+        "peakAmplitude": 0.754,
+        "peakDbfs": -2.45,
+        "rmsDbfs": -23.55,
+        "activeRmsDbfs": -18.59,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1961.8,
+        "spectral": {
+          "below340HzRatio": 0.0217,
+          "speechBand340to2900HzRatio": 0.8337,
+          "above2900HzRatio": 0.1446,
+          "centroidHz": 2043.3
+        }
+      },
+      "ok": true
+    },
+    "lanternStow": {
+      "metrics": {
+        "sampleCount": 16320,
+        "sampleRate": 48000,
+        "durationMs": 340,
+        "peakAmplitude": 0.754,
+        "peakDbfs": -2.45,
+        "rmsDbfs": -25.94,
+        "activeRmsDbfs": -16.18,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1397.1,
+        "spectral": {
+          "below340HzRatio": 0.0089,
+          "speechBand340to2900HzRatio": 0.873,
+          "above2900HzRatio": 0.118,
+          "centroidHz": 1800.7
+        }
+      },
+      "ok": true
+    },
+    "waterwheelCreak": {
+      "metrics": {
+        "sampleCount": 192000,
+        "sampleRate": 48000,
+        "durationMs": 4000,
+        "peakAmplitude": 0.5993,
+        "peakDbfs": -4.45,
+        "rmsDbfs": -19.51,
+        "activeRmsDbfs": -18.54,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1465.9,
+        "spectral": {
+          "below340HzRatio": 0.3358,
+          "speechBand340to2900HzRatio": 0.6202,
+          "above2900HzRatio": 0.044,
+          "centroidHz": 954.8
+        }
+      },
+      "ok": true
+    },
+    "doorCreak": {
+      "metrics": {
+        "sampleCount": 124800,
+        "sampleRate": 48000,
+        "durationMs": 2600,
+        "peakAmplitude": 0.812,
+        "peakDbfs": -1.81,
+        "rmsDbfs": -19.13,
+        "activeRmsDbfs": -16.59,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 3218.8,
+        "spectral": {
+          "below340HzRatio": 0.0652,
+          "speechBand340to2900HzRatio": 0.5633,
+          "above2900HzRatio": 0.3715,
+          "centroidHz": 2402.6
+        }
+      },
+      "ok": true
+    },
+    "bassSting": {
+      "metrics": {
+        "sampleCount": 153600,
+        "sampleRate": 48000,
+        "durationMs": 3200,
+        "peakAmplitude": 0.8506,
+        "peakDbfs": -1.41,
+        "rmsDbfs": -16.45,
+        "activeRmsDbfs": -13.3,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 509.1,
+        "spectral": {
+          "below340HzRatio": 0.862,
+          "speechBand340to2900HzRatio": 0.1357,
+          "above2900HzRatio": 0.0023,
+          "centroidHz": 186.1
+        }
+      },
+      "ok": true
+    },
+    "tensionDrone": {
+      "metrics": {
+        "sampleCount": 288000,
+        "sampleRate": 48000,
+        "durationMs": 6000,
+        "peakAmplitude": 0.5606,
+        "peakDbfs": -5.03,
+        "rmsDbfs": -15.12,
+        "activeRmsDbfs": -14.75,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 76.3,
+        "spectral": {
+          "below340HzRatio": 0.9983,
+          "speechBand340to2900HzRatio": 0.0016,
+          "above2900HzRatio": 0.0001,
+          "centroidHz": 63.9
+        }
+      },
+      "ok": true
+    },
+    "lanternCrackle": {
+      "metrics": {
+        "sampleCount": 192000,
+        "sampleRate": 48000,
+        "durationMs": 4000,
+        "peakAmplitude": 0.406,
+        "peakDbfs": -7.83,
+        "rmsDbfs": -30.36,
+        "activeRmsDbfs": -27.92,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 420.6,
+        "spectral": {
+          "below340HzRatio": 0.6759,
+          "speechBand340to2900HzRatio": 0.2738,
+          "above2900HzRatio": 0.0503,
+          "centroidHz": 683.2
+        }
+      },
+      "ok": true
+    },
+    "radioStaticSpike": {
+      "metrics": {
+        "sampleCount": 43200,
+        "sampleRate": 48000,
+        "durationMs": 900,
+        "peakAmplitude": 0.696,
+        "peakDbfs": -3.15,
+        "rmsDbfs": -9.49,
+        "activeRmsDbfs": -8.91,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 2727.8,
+        "spectral": {
+          "below340HzRatio": 0.0091,
+          "speechBand340to2900HzRatio": 0.7477,
+          "above2900HzRatio": 0.2432,
+          "centroidHz": 2321.9
+        }
+      },
+      "ok": true
+    },
+    "lanternDie": {
+      "metrics": {
+        "sampleCount": 91200,
+        "sampleRate": 48000,
+        "durationMs": 1900,
+        "peakAmplitude": 0.7346,
+        "peakDbfs": -2.68,
+        "rmsDbfs": -24.07,
+        "activeRmsDbfs": -18.24,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1577.9,
+        "spectral": {
+          "below340HzRatio": 0.0396,
+          "speechBand340to2900HzRatio": 0.5357,
+          "above2900HzRatio": 0.4247,
+          "centroidHz": 3206.3
+        }
+      },
+      "ok": true
+    }
+  }
+}
