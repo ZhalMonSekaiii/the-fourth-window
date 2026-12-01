@@ -951,6 +951,356 @@ export function generateLanternDie(durationSec = 1.9, seed = 1212) {
 }
 
 // ---------------------------------------------------------------------------
+// 13. Eerie Muffled 3-Knock on Wet Timber from Inside a Closed Door
+// ---------------------------------------------------------------------------
+export function generateDoorKnock(seed = 1313) {
+  const sr = SAMPLE_RATE;
+  const durationSec = 1.42;
+  const n = Math.round(durationSec * sr);
+  const rng = createRng(seed);
+  const raw = new Float32Array(n);
+
+  // Solid oak door panel acoustic modes (muffled through thick timber)
+  const woodBodyBp = new Biquad(sr); woodBodyBp.setBandpass(360, 2.4);
+  const muffleLp = new Biquad(sr); muffleLp.setLowpass(690, 0.78);
+  const knocks = [
+    { t0: 0.04, gain: 0.96, pitch: 1.00 },
+    { t0: 0.37, gain: 0.86, pitch: 1.04 },
+    { t0: 0.72, gain: 1.08, pitch: 0.97 },
+  ];
+
+  let p1 = 0, p2 = 0, p3 = 0;
+
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const w = rng() * 2 - 1;
+    let knockSum = 0;
+
+    for (let k = 0; k < knocks.length; k++) {
+      const kn = knocks[k];
+      const dt = t - kn.t0;
+      if (dt >= 0 && dt < 0.28) {
+        const pitchBend = 1.0 + 0.16 * Math.exp(-dt * 55);
+        const f1 = 114 * kn.pitch * pitchBend;
+        const f2 = 236 * kn.pitch * pitchBend;
+        const f3 = 448 * kn.pitch;
+        const envMain = smoothstep(0, 0.0025, dt) * Math.exp(-dt * 26);
+        const envHigh = smoothstep(0, 0.0018, dt) * Math.exp(-dt * 48);
+
+        // Phase-reset per knock using dt directly for crisp deterministic wood thump
+        const modes =
+          Math.sin(2 * Math.PI * f1 * dt) * 0.74 * envMain +
+          Math.sin(2 * Math.PI * f2 * dt) * 0.48 * envMain +
+          Math.sin(2 * Math.PI * f3 * dt) * 0.24 * envHigh;
+        const knuckleSlap = woodBodyBp.process(w) * Math.exp(-dt * 64) * 0.95;
+        knockSum += (modes + knuckleSlap) * kn.gain;
+      }
+    }
+
+    // Subtle heavy door rattle after final knock
+    p1 += (2 * Math.PI * 84) / sr;
+    p2 += (2 * Math.PI * 162) / sr;
+    p3 += (2 * Math.PI * 310) / sr;
+    const rattleDt = t - 0.735;
+    const rattle = rattleDt > 0 && rattleDt < 0.18
+      ? (Math.sin(p1) * 0.35 + Math.sin(p2) * 0.22 + Math.sin(p3) * 0.12) * Math.exp(-rattleDt * 24) * 0.22
+      : 0;
+
+    raw[i] = muffleLp.process(knockSum + rattle);
+  }
+
+  const reverbed = applySimpleReverb(raw, sr, 0.34, 0.72, 0.54);
+  return finalizeSfx(reverbed, 0.84, { fadeInMs: 2, fadeOutMs: 65, normalize: true });
+}
+
+// ---------------------------------------------------------------------------
+// 14. Heavy Oak Door Slam + Heavy Iron Storm-Bolt Metallic Clank
+// ---------------------------------------------------------------------------
+export function generateDoorSlam(seed = 1414) {
+  const sr = SAMPLE_RATE;
+  const durationSec = 1.65;
+  const n = Math.round(durationSec * sr);
+  const rng = createRng(seed);
+  const raw = new Float32Array(n);
+
+  const whooshBp = new Biquad(sr); whooshBp.setBandpass(420, 0.9);
+  const slamWoodBp = new Biquad(sr); slamWoodBp.setBandpass(280, 1.4);
+  const frameCrackBp = new Biquad(sr); frameCrackBp.setBandpass(1180, 1.6);
+  const boltSlideBp = new Biquad(sr); boltSlideBp.setBandpass(2550, 2.4);
+
+  // Heavy wrought-iron storm-bolt inharmonic bar partials
+  const ironPartials = [
+    { hz: 785,  amp: 0.56, dec: 18 },
+    { hz: 1415, amp: 0.48, dec: 24 },
+    { hz: 2340, amp: 0.40, dec: 32 },
+    { hz: 3580, amp: 0.28, dec: 44 },
+    { hz: 4860, amp: 0.16, dec: 58 },
+  ];
+
+  let subPhase = 0;
+
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const w = rng() * 2 - 1;
+
+    // 1. Brief heavy air whoosh as oak door swings shut (0..0.06s)
+    const whooshEnv = t < 0.065 ? Math.sin((t / 0.065) * Math.PI) * 0.34 : 0;
+    const whoosh = whooshBp.process(w) * whooshEnv;
+
+    // 2. Massive oak doorframe slam at t = 0.055s + secondary latch shudder at 0.105s
+    let slam = 0;
+    const dtSlam = t - 0.055;
+    if (dtSlam >= 0 && dtSlam < 0.55) {
+      const fSub = 34 + 62 * Math.exp(-dtSlam * 16);
+      subPhase += (2 * Math.PI * fSub) / sr;
+      const subThud = Math.tanh(Math.sin(subPhase) * 1.8) * Math.exp(-dtSlam * 11) * smoothstep(0, 0.002, dtSlam) * 1.05;
+      const woodSlab =
+        (Math.sin(2 * Math.PI * 142 * dtSlam) * 0.55 + Math.sin(2 * Math.PI * 308 * dtSlam) * 0.32) *
+        Math.exp(-dtSlam * 22);
+      const impactNoise =
+        (slamWoodBp.process(w) * 1.25 * Math.exp(-dtSlam * 28) +
+         frameCrackBp.process(w) * 0.85 * Math.exp(-dtSlam * 52));
+      const bounceDt = t - 0.108;
+      const bounce = bounceDt > 0 && bounceDt < 0.12
+        ? Math.sin(2 * Math.PI * 190 * bounceDt) * Math.exp(-bounceDt * 42) * 0.32
+        : 0;
+      slam = subThud + woodSlab + impactNoise + bounce;
+    }
+
+    // 3. Heavy iron storm-bolt sliding across bracket (0.21..0.37s) + twin iron clanks (0.36s, 0.44s)
+    let bolt = 0;
+    if (t >= 0.21 && t <= 0.39) {
+      const u = (t - 0.21) / 0.18;
+      const slideEnv = smoothstep(0, 0.18, u) * (1 - smoothstep(0.75, 1.0, u));
+      bolt += boltSlideBp.process(w) * slideEnv * 0.42;
+    }
+
+    const clanks = [
+      { t0: 0.36, gain: 0.92, pitch: 1.00 },
+      { t0: 0.44, gain: 0.64, pitch: 1.09 },
+    ];
+    for (let c = 0; c < clanks.length; c++) {
+      const cl = clanks[c];
+      const dtC = t - cl.t0;
+      if (dtC >= 0 && dtC < 0.42) {
+        const atk = smoothstep(0, 0.0012, dtC);
+        let ironRing = 0;
+        for (let p = 0; p < ironPartials.length; p++) {
+          const ip = ironPartials[p];
+          ironRing += Math.sin(2 * Math.PI * ip.hz * cl.pitch * dtC) * ip.amp * Math.exp(-dtC * ip.dec);
+        }
+        const clankHit = boltSlideBp.process(w) * Math.exp(-dtC * 95) * 0.72;
+        bolt += (ironRing * 0.65 + clankHit) * atk * cl.gain;
+      }
+    }
+
+    raw[i] = whoosh + slam + bolt;
+  }
+
+  const reverbed = applySimpleReverb(raw, sr, 0.24, 0.66, 0.46);
+  return finalizeSfx(reverbed, 0.88, { fadeInMs: 1, fadeOutMs: 65, normalize: true });
+}
+
+// ---------------------------------------------------------------------------
+// 15. Tense Low Sub-Bass Double Lub-Dub Heartbeat (Stalker Proximity)
+// ---------------------------------------------------------------------------
+export function generateHeartbeat(seed = 1515) {
+  const sr = SAMPLE_RATE;
+  const durationSec = 0.58;
+  const n = Math.round(durationSec * sr);
+  const rng = createRng(seed);
+  const raw = new Float32Array(n);
+
+  const bloodLp = new Biquad(sr); bloodLp.setLowpass(140, 0.85);
+  let pLub = 0;
+  let pDub = 0;
+
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const w = rng() * 2 - 1;
+    const lowNoise = bloodLp.process(w);
+
+    // LUB (systolic deep thump at t = 0.012s)
+    let lub = 0;
+    const dt1 = t - 0.012;
+    if (dt1 >= 0 && dt1 < 0.20) {
+      const f1 = 36 + 40 * Math.exp(-dt1 * 24);
+      pLub += (2 * Math.PI * f1) / sr;
+      const env1 = smoothstep(0, 0.012, dt1) * Math.exp(-dt1 * 21);
+      // Add subtle 2nd/3rd chest harmonic so pulse reads clearly on mobile/laptop speakers too
+      lub = (Math.sin(pLub) * 0.88 + Math.sin(pLub * 2.0) * 0.24 + lowNoise * 0.35) * env1;
+    }
+
+    // DUB (tighter diastolic echo at t = 0.202s)
+    let dub = 0;
+    const dt2 = t - 0.202;
+    if (dt2 >= 0 && dt2 < 0.19) {
+      const f2 = 44 + 48 * Math.exp(-dt2 * 28);
+      pDub += (2 * Math.PI * f2) / sr;
+      const env2 = smoothstep(0, 0.010, dt2) * Math.exp(-dt2 * 25);
+      dub = (Math.sin(pDub) * 0.72 + Math.sin(pDub * 2.0) * 0.22 + lowNoise * 0.28) * env2;
+    }
+
+    raw[i] = Math.tanh((lub + dub) * 1.35);
+  }
+
+  return finalizeSfx(raw, 0.84, { fadeInMs: 2, fadeOutMs: 28, normalize: true });
+}
+
+// ---------------------------------------------------------------------------
+// 16. Brief Lamp-Oil Pour + Warm Wick Catch Hiss (Campfire/Lantern Refill)
+// ---------------------------------------------------------------------------
+export function generateOilRefill(seed = 1616) {
+  const sr = SAMPLE_RATE;
+  const durationSec = 1.18;
+  const n = Math.round(durationSec * sr);
+  const rng = createRng(seed);
+  const raw = new Float32Array(n);
+
+  const pourBp = new Biquad(sr);
+  const hissBp = new Biquad(sr);
+
+  // Smooth continuous oil pour stream (0.02..0.64s) + warm wick flare (0.72..1.12s)
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const w = rng() * 2 - 1;
+
+    if (i % 48 === 0) {
+      // Reservoir resonance rises gently as oil fills the brass font
+      const fillFrac = clamp((t - 0.02) / 0.62, 0, 1);
+      pourBp.setBandpass(lerp(820, 1850, fillFrac), 1.45);
+      const hissFrac = clamp((t - 0.72) / 0.38, 0, 1);
+      hissBp.setBandpass(lerp(480, 1280, Math.sin(hissFrac * Math.PI)), 1.25);
+    }
+
+    let pour = 0;
+    if (t >= 0.02 && t <= 0.66) {
+      const u = (t - 0.02) / 0.64;
+      const glugMod = 0.65 + 0.35 * Math.sin(2 * Math.PI * 9.5 * t);
+      const env = smoothstep(0, 0.08, u) * (1 - smoothstep(0.84, 1.0, u));
+      pour = pourBp.process(w) * env * glugMod * 0.56;
+    }
+
+    // Tiny metal cap latch click at t = 0.67s
+    let capClick = 0;
+    const dtCap = t - 0.67;
+    if (dtCap >= 0 && dtCap < 0.04) {
+      const cEnv = smoothstep(0, 0.001, dtCap) * Math.exp(-dtCap * 130);
+      capClick = (Math.sin(2 * Math.PI * 2420 * dtCap) * 0.5 + Math.sin(2 * Math.PI * 3920 * dtCap) * 0.35) * cEnv * 0.65;
+    }
+
+    // Warm reviving oil-wick flame hiss (0.72..1.12s)
+    let wickHiss = 0;
+    if (t >= 0.72 && t <= 1.14) {
+      const u = (t - 0.72) / 0.42;
+      const env = smoothstep(0, 0.18, u) * Math.exp(-Math.max(0, u - 0.16) * 4.4);
+      wickHiss = hissBp.process(w) * env * 0.78;
+    }
+
+    raw[i] = pour + capClick + wickHiss;
+  }
+
+  // Upward resonant liquid oil glug droplets during fill (0.05..0.60s)
+  const numBubbles = 14;
+  for (let b = 0; b < numBubbles; b++) {
+    const frac = b / (numBubbles - 1);
+    const startSec = 0.05 + frac * 0.53 + (rng() - 0.5) * 0.018;
+    const start = Math.max(0, Math.floor(startSec * sr));
+    const len = 520 + Math.floor(rng() * 680);
+    const fStart = lerp(380, 740, frac) * (0.92 + rng() * 0.16);
+    const fEnd = fStart * (1.42 + rng() * 0.28);
+    const amp = 0.16 + rng() * 0.14;
+    let ph = 0;
+    for (let j = 0; j < len && start + j < n; j++) {
+      const u = j / len;
+      ph += (2 * Math.PI * lerp(fStart, fEnd, u * u)) / sr;
+      const env = smoothstep(0, 0.10, u) * Math.exp(-u * 5.2);
+      raw[start + j] += Math.sin(ph) * env * amp;
+    }
+  }
+
+  // 4 delicate hot-wick ignition crackles during flame catch (0.75..1.00s)
+  for (let c = 0; c < 4; c++) {
+    const start = Math.floor((0.75 + c * 0.062 + rng() * 0.025) * sr);
+    const len = 65 + Math.floor(rng() * 80);
+    const freq = 2200 + rng() * 2600;
+    for (let j = 0; j < len && start + j < n; j++) {
+      const env = Math.exp((-j / len) * 6.5);
+      raw[start + j] += Math.sin((2 * Math.PI * freq * j) / sr) * env * 0.26;
+    }
+  }
+
+  return finalizeSfx(raw, 0.76, { fadeInMs: 3, fadeOutMs: 35, normalize: true });
+}
+
+// ---------------------------------------------------------------------------
+// 17. Chilling Wet Scrape + Dark Breath Burst (Hollow Stalker Lunge Catch)
+// ---------------------------------------------------------------------------
+export function generateStalkerLunge(seed = 1717) {
+  const sr = SAMPLE_RATE;
+  const durationSec = 1.52;
+  const n = Math.round(durationSec * sr);
+  const rng = createRng(seed);
+  const raw = new Float32Array(n);
+
+  // Dark monstrous throat formant filters for hollow breath snarl
+  const f1Bp = new Biquad(sr); f1Bp.setBandpass(295, 3.4);
+  const f2Bp = new Biquad(sr); f2Bp.setBandpass(710, 4.0);
+  const f3Bp = new Biquad(sr); f3Bp.setBandpass(1520, 4.4);
+  const scrapeBp = new Biquad(sr);
+  const wetSnapBp = new Biquad(sr); wetSnapBp.setBandpass(2950, 2.1);
+
+  let subPhase = 0;
+  let growlPhase = 0;
+  let scrapePhase = 0;
+
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const w = rng() * 2 - 1;
+
+    // 1. Sudden visceral sub-bass lunge shock (0..0.48s)
+    let subHit = 0;
+    if (t < 0.50) {
+      const fSub = 36 + 64 * Math.exp(-t * 10.5);
+      subPhase += (2 * Math.PI * fSub) / sr;
+      subHit = Math.tanh(Math.sin(subPhase) * 1.75) * smoothstep(0, 0.005, t) * Math.exp(-t * 5.2) * 0.85;
+    }
+
+    // 2. Jagged wet claw/stone scrape screech (0.00..0.42s)
+    let scrape = 0;
+    if (t < 0.44) {
+      const u = t / 0.44;
+      const sHz = lerp(480, 1780, Math.pow(u, 0.65)) * (1 + 0.09 * Math.sin(t * 48));
+      if (i % 32 === 0) {
+        scrapeBp.setBandpass(clamp(sHz * 1.15, 450, 3200), 3.6);
+      }
+      scrapePhase += (sHz * 0.24) / sr;
+      if (scrapePhase >= 1) scrapePhase -= 1;
+      const jagged = ((scrapePhase * 2 - 1) * 0.65 + w * 0.55) * (0.75 + 0.25 * Math.sin(t * 85));
+      const sEnv = smoothstep(0, 0.02, u) * Math.exp(-Math.max(0, u - 0.14) * 3.8);
+      scrape = (scrapeBp.process(jagged) * 1.1 + wetSnapBp.process(w) * 0.45) * sEnv;
+    }
+
+    // 3. Monstrous dark hollow breath burst (0.08..1.25s)
+    let breath = 0;
+    if (t >= 0.07) {
+      const bt = t - 0.07;
+      const growlHz = lerp(62, 43, clamp(bt / 0.85, 0, 1));
+      growlPhase += (2 * Math.PI * growlHz) / sr;
+      const raspMod = 0.58 + 0.42 * Math.tanh(Math.sin(growlPhase) * 2.4);
+      const bEnv = smoothstep(0, 0.065, bt) * Math.exp(-Math.max(0, bt - 0.09) * 2.55);
+      const airExc = (w * 0.78 + Math.sin(growlPhase) * 0.34) * raspMod;
+      breath = (f1Bp.process(airExc) * 0.85 + f2Bp.process(airExc) * 0.92 + f3Bp.process(airExc) * 0.52) * bEnv * 1.35;
+    }
+
+    raw[i] = subHit + scrape + breath;
+  }
+
+  const reverbed = applySimpleReverb(raw, sr, 0.32, 0.74, 0.42);
+  return finalizeSfx(reverbed, 0.88, { fadeInMs: 2, fadeOutMs: 75, normalize: true });
+}
+
+// ---------------------------------------------------------------------------
 // Live Browser Web Audio Engine (Zero-Crash in Headless / Suspended Contexts)
 // ---------------------------------------------------------------------------
 export function createSfxEngine(audioCtx) {
@@ -1136,6 +1486,31 @@ export function createSfxEngine(audioCtx) {
       case 'lanternDie': {
         const buf = getCachedBuffer('sfx:lanternDie', () => generateLanternDie(1.9, 1212));
         playBuffer(buf, vol ?? 0.72, pan);
+        return true;
+      }
+      case 'knock': {
+        const buf = getCachedBuffer('sfx:knock', () => generateDoorKnock(1313));
+        playBuffer(buf, vol ?? 0.78, pan);
+        return true;
+      }
+      case 'doorSlam': {
+        const buf = getCachedBuffer('sfx:doorSlam', () => generateDoorSlam(1414));
+        playBuffer(buf, vol ?? 0.90, pan);
+        return true;
+      }
+      case 'heartbeat': {
+        const buf = getCachedBuffer('sfx:heartbeat', () => generateHeartbeat(1515));
+        playBuffer(buf, vol ?? 0.76, pan);
+        return true;
+      }
+      case 'oilRefill': {
+        const buf = getCachedBuffer('sfx:oilRefill', () => generateOilRefill(1616));
+        playBuffer(buf, vol ?? 0.72, pan);
+        return true;
+      }
+      case 'stalkerLunge': {
+        const buf = getCachedBuffer('sfx:stalkerLunge', () => generateStalkerLunge(1717));
+        playBuffer(buf, vol ?? 0.88, pan);
         return true;
       }
       default:

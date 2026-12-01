@@ -622,9 +622,25 @@ def audit_offline_audio_report(path: Path) -> dict[str, Any]:
                 }
 
     # Inspect combined showcases.
-    for key in ("dialogueTestConcat", "sfxTestShowcase", "fallbackG2PTest"):
+    for key in (
+        "dialogueTestConcat",
+        "manualVoiceShowcase",
+        "sfxTestShowcase",
+        "manualSfxShowcase",
+        "fallbackG2PTest",
+    ):
         if isinstance(data.get(key), dict):
-            inspect_entry(key, data[key], check_strong_rms=(key == "dialogueTestConcat"))
+            inspect_entry(key, data[key], check_strong_rms=(key in ("dialogueTestConcat", "manualVoiceShowcase")))
+
+    # Check demoByteIdentity preservation if reported.
+    demo_id = data.get("demoByteIdentity")
+    if isinstance(demo_id, dict):
+        if demo_id.get("allMatched") is False:
+            issues.append("audio_report.json demoByteIdentity.allMatched is false")
+        files_map = demo_id.get("files") if isinstance(demo_id.get("files"), dict) else demo_id
+        for fk, fv in files_map.items():
+            if isinstance(fv, dict) and fv.get("matched") is False:
+                issues.append(f"audio_report.json demoByteIdentity mismatch on {fk}")
 
     # Inspect individual SFX generators.
     sfx_gens = data.get("sfxGenerators")
@@ -695,15 +711,19 @@ def run_manual_controls_test(
     base_url: str, dt: float, copy_to: Path | None = None
 ) -> dict[str, Any]:
     """
-    Test full manual playable mode (non-demo):
-      1. Editorial start overlay visible on load; intro radio gated until player begins.
-      2. Click to begin watch -> overlay clears, objective appears, intro radio fires.
-      3. [E] landmark inspect clue at starting campfire/signpost.
-      4. WASD movement & [F] lantern stow/re-equip luminance contrast.
-      5. Objective progression across Cottages 1..3 and Mist Gate (4 / 3).
-      6. House #4 Act 5 interactive choice (fadeOutBlack == 0, choice prompt visible).
-      7. Ending I ('ANSWERED'): [E] triggers silhouette glide out doorway -> Ending I overlay -> [R] restart.
-      8. Ending II ('LEFT BEHIND'): flee west past x <= 15 (retreating radio) & bridge x <= 5.5 -> Ending II overlay.
+    Test full 4-Act, 3-Ending manual playable mode (non-demo):
+      1. Editorial start veil visible on load; intro radio gated until player begins.
+      2. Click to begin watch -> veil clears, objective & OIL 100% HUD appear, intro radio fires.
+      3. [E] campfire inspect clue, WASD movement, [F] lantern stow/re-equip luminance contrast.
+      4. Act I: Mist gate blocks x > 17.4 (checkFirst radio), mandatory [E] inspection of Cottages 1, 2, 3.
+      5. Act II (03:22 AM): Cottage 1 blackout (cottage1Lit=0), Hollow Stalker hunt & [F] stealth drift,
+         oil burn + Campfire [E] refill to 100%.
+      6. Act III (03:29 AM): Dark Cottage 1 [E] relight -> mill bench boltVisible -> mist unlocks (4 / 3)
+         -> Waterwheel Mill [E] Iron Storm-Bolt pickup (hasBolt=true).
+      7. Act IV (03:33 AM): House #4 choice prompt WITH [Q] bolt -> Ending III ('SEALED', door slams shut,
+         04:00 AM, house4Lit=0, warm-dawn card) -> [R] restart.
+      8. Ending I ('ANSWERED', silhouette glide out doorway) -> [R] restart -> Ending II ('LEFT BEHIND',
+         flee west past x<=15 radio + bridge x<=5.5).
     """
     diag = PageDiagnostics()
     tmp_dir = VERIFY_DIR / "_manual_tmp"
@@ -715,34 +735,57 @@ def run_manual_controls_test(
 
     p_start_veil = VERIFY_DIR / "05_manual_start_veil.png"
     p_obj_clue = VERIFY_DIR / "06_manual_objective_clue.png"
+    p_stalker = VERIFY_DIR / "06b_manual_blackout_stalker.png"
+    p_mill_bolt = VERIFY_DIR / "06c_manual_mill_bolt.png"
     p_choice = VERIFY_DIR / "07_manual_house4_choice.png"
     p_glide = VERIFY_DIR / "07b_manual_silhouette_advance.png"
     p_ending1 = VERIFY_DIR / "08_manual_ending1_answered.png"
     p_ending2 = VERIFY_DIR / "09_manual_ending2_left_behind.png"
+    p_ending3 = VERIFY_DIR / "10_manual_ending3_sealed.png"
 
     manual_copies: dict[str, str] = {}
+
+    def record_copy(key: str, path: Path) -> None:
+        c = maybe_copy(path, copy_to)
+        if c:
+            manual_copies[key] = c
+
+    def fast_unlock_act4_porch(page: Page) -> None:
+        """Complete Act I->III mandatory inspections and reach House #4 Act 5 choice active."""
+        # Check Cottages 1, 2, 3 via [E] to trigger Act II Blackout.
+        for wx, wz in ((-5.6, 2.8), (11.0, 0.2), (15.2, -1.6)):
+            page.evaluate("([x, z]) => window.__setPlayerPos(x, z, 0.45)", [wx, wz])
+            advance_manual_by(page, 0.12, dt=dt)
+            page.keyboard.press("KeyE")
+            advance_manual_by(page, 0.12, dt=dt)
+        # Relight dark Cottage 1 via [E], wait 2.2s for mist unlock & warning.
+        page.evaluate("() => window.__setPlayerPos(-5.6, 2.8, 0.45)")
+        advance_manual_by(page, 0.12, dt=dt)
+        page.keyboard.press("KeyE")
+        advance_manual_by(page, 2.2, dt=dt)
+        # Approach House #4 porch and wait for Act 5 climax -> act5ChoiceActive.
+        page.evaluate("() => window.__setPlayerPos(21.4, -2.5, 0.45)")
+        advance_manual_by(page, 5.8, dt=dt)
 
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, args=CHROMIUM_ARGS)
             context = browser.new_context(viewport=VIEWPORT, device_scale_factor=1)
             page = context.new_page()
-            page.set_default_timeout(120000)
+            page.set_default_timeout(180000)
             diag.attach(page)
 
             page.goto(f"{base_url}/index.html", wait_until="domcontentloaded")
             wait_for_game_ready(page, timeout_ms=30000)
             webgl = check_webgl_and_canvas(page)
 
-            # 1. Verify start overlay on fresh manual launch (before any input).
+            # 1. Verify start veil on fresh manual launch (before any input).
             advance_manual_by(page, 0.75, dt=dt)
             hud_prestart = inspect_hud_state(page)
             page.screenshot(path=str(p_start_veil))
-            c = maybe_copy(p_start_veil, copy_to)
-            if c:
-                manual_copies["05_manual_start_overlay"] = c
+            record_copy("05_manual_start_veil", p_start_veil)
 
-            # 2. Click start overlay to begin watch, confirm dismissal + objective + intro radio.
+            # 2. Click start veil to begin watch, confirm dismissal + objective + OIL HUD + intro radio.
             start_btn = page.locator(".hud-start-overlay")
             if start_btn.count() > 0:
                 start_btn.first.click(force=True)
@@ -757,9 +800,7 @@ def run_manual_controls_test(
             advance_manual_by(page, 0.35, dt=dt)
             hud_clue = inspect_hud_state(page)
             page.screenshot(path=str(p_obj_clue))
-            c = maybe_copy(p_obj_clue, copy_to)
-            if c:
-                manual_copies["06_manual_objective_clue"] = c
+            record_copy("06_manual_objective_clue", p_obj_clue)
 
             # 4. WASD movement & [F] lantern stow/re-equip luminance test.
             state_init = page.evaluate("() => window.__getGameState()")
@@ -782,73 +823,137 @@ def run_manual_controls_test(
             state_relit = page.evaluate("() => window.__getGameState()")
             page.screenshot(path=str(p_relit))
 
-            # 5. Walk objective progression across Cottages 1, 2, 3, and Mist Gate.
-            objectives_seen: dict[str, Any] = {
-                "start": hud_started.get("objectiveText"),
-            }
-            for tag, wx, wz in (
-                ("cottage1", -5.6, 2.8),
-                ("cottage2", 11.0, 0.2),
-                ("cottage3", 15.2, -1.6),
-                ("mistGate", 19.2, -2.1),
-            ):
-                page.evaluate("([x, z]) => window.__setPlayerPos(x, z, 0.5)", [wx, wz])
-                advance_manual_by(page, 0.3, dt=dt)
-                h = inspect_hud_state(page)
-                objectives_seen[tag] = {
-                    "housesLit": (h.get("gameState") or {}).get("story", {}).get("housesLit"),
-                    "objectiveText": h.get("objectiveText"),
-                }
+            # 5. Act I: Verify Mist Gate blocks x > 17.4 and fires checkFirst radio before 3 checks.
+            page.evaluate("() => window.__setPlayerPos(17.15, -1.8, 0.6)")
+            advance_manual_by(page, 0.15, dt=dt)
+            page.keyboard.down("KeyD")
+            advance_manual_by(page, 1.0, dt=dt)
+            page.keyboard.up("KeyD")
+            advance_manual_by(page, 0.25, dt=dt)
+            hud_mist_block = inspect_hud_state(page)
 
-            # 6. House #4 porch Act 5 -> wait until choice is active (fadeOutBlack == 0).
+            # Verify walking near Cottage 1 does NOT auto-count until [E] pressed.
+            page.evaluate("() => window.__setPlayerPos(-5.6, 2.8, 0.45)")
+            advance_manual_by(page, 0.2, dt=dt)
+            st_c1_before = page.evaluate("() => window.__getGameState()")
+            page.keyboard.press("KeyE")
+            advance_manual_by(page, 0.25, dt=dt)
+            hud_c1 = inspect_hud_state(page)
+
+            # Check Cottage 2 via [E].
+            page.evaluate("() => window.__setPlayerPos(11.0, 0.2, 0.45)")
+            advance_manual_by(page, 0.15, dt=dt)
+            page.keyboard.press("KeyE")
+            advance_manual_by(page, 0.25, dt=dt)
+            hud_c2 = inspect_hud_state(page)
+
+            # Check Cottage 3 via [E] -> triggers Act II Blackout (03:22 AM, cottage1Lit=0, Stalker spawns).
+            page.evaluate("() => window.__setPlayerPos(15.2, -1.6, 0.45)")
+            advance_manual_by(page, 0.15, dt=dt)
+            page.keyboard.press("KeyE")
+            advance_manual_by(page, 0.45, dt=dt)
+            hud_blackout = inspect_hud_state(page)
+
+            # 6. Act II Stalker hunt (lit) & [F] stealth counterplay.
+            # Position ~5.6u from Stalker spawn (2.4, -3.6) so it closes in with strong proximity without catching during screenshot.
+            page.evaluate("() => window.__setPlayerPos(6.8, -0.3, -0.8)")
+            advance_manual_by(page, 0.6, dt=dt)
+            hud_stalker_lit = inspect_hud_state(page)
+            page.screenshot(path=str(p_stalker))
+            record_copy("06b_manual_blackout_stalker", p_stalker)
+
+            # Stow lantern [F], sample Stalker z right as stealth engages, then verify drift north into fog.
+            page.keyboard.press("KeyF")
+            advance_manual_by(page, 0.1, dt=dt)
+            st_before_stealth = (page.evaluate("() => window.__getGameState()") or {}).get("story", {}).get("stalker") or {}
+            advance_manual_by(page, 1.8, dt=dt)
+            hud_stalker_stealth = inspect_hud_state(page)
+            st_after_stealth = (hud_stalker_stealth.get("gameState") or {}).get("story", {}).get("stalker") or {}
+            page.keyboard.press("KeyF")
+            advance_manual_by(page, 0.4, dt=dt)
+
+            # Oil drain & Campfire [E] refill test.
+            advance_manual_by(page, 8.0, dt=dt)
+            page.evaluate("() => window.__setPlayerPos(-13.2, 3.6, 0.4)")
+            advance_manual_by(page, 0.2, dt=dt)
+            st_before_refill = page.evaluate("() => window.__getGameState()")
+            page.keyboard.press("KeyE")
+            advance_manual_by(page, 0.25, dt=dt)
+            st_after_refill = page.evaluate("() => window.__getGameState()")
+
+            # 7. Act III: Relight dark Cottage 1 -> mist unlocks (4 / 3) -> Iron Storm-Bolt on mill bench.
+            page.evaluate("() => window.__setPlayerPos(-5.6, 2.8, 0.45)")
+            advance_manual_by(page, 0.15, dt=dt)
+            page.keyboard.press("KeyE")
+            advance_manual_by(page, 0.25, dt=dt)
+            hud_c1_relit = inspect_hud_state(page)
+
+            advance_manual_by(page, 2.1, dt=dt)
+            hud_act3_unlocked = inspect_hud_state(page)
+
+            # Visit Waterwheel Mill bench (7.55, -2.55) to inspect & collect Iron Storm-Bolt.
+            page.evaluate("() => window.__setPlayerPos(7.35, -1.65, -0.3)")
+            advance_manual_by(page, 0.25, dt=dt)
+            hud_bolt_before = inspect_hud_state(page)
+            page.screenshot(path=str(p_mill_bolt))
+            record_copy("06c_manual_mill_bolt", p_mill_bolt)
+
+            page.keyboard.press("KeyE")
+            advance_manual_by(page, 0.35, dt=dt)
+            hud_bolt_after = inspect_hud_state(page)
+
+            # 8. Act IV: House #4 porch choice WITH Iron Bolt -> Ending III ('SEALED').
             page.evaluate("() => window.__setPlayerPos(21.4, -2.5, 0.45)")
             advance_manual_by(page, 5.8, dt=dt)
             hud_choice = inspect_hud_state(page)
             page.screenshot(path=str(p_choice))
-            c = maybe_copy(p_choice, copy_to)
-            if c:
-                manual_copies["07a_manual_choice_porch"] = c
+            record_copy("07_manual_house4_choice", p_choice)
 
-            # 7. Ending I ('ANSWERED'): press [E] at open doorway -> silhouette glides out -> Ending I overlay.
-            page.keyboard.press("KeyE")
-            advance_manual_by(page, 1.05, dt=dt)
-            hud_glide = inspect_hud_state(page)
-            page.screenshot(path=str(p_glide))
-            c = maybe_copy(p_glide, copy_to)
-            if c:
-                manual_copies["07b_manual_silhouette_advance"] = c
+            # Press [Q] to slam & bolt the door!
+            page.keyboard.press("KeyQ")
+            advance_manual_by(page, 0.45, dt=dt)
+            st_door_slammed = page.evaluate("() => window.__getGameState()")
+
+            advance_manual_by(page, 1.5, dt=dt)
+            st_house4_snuffed = page.evaluate("() => window.__getGameState()")
 
             advance_manual_by(page, 2.4, dt=dt)
-            hud_ending1 = inspect_hud_state(page)
-            page.screenshot(path=str(p_ending1))
-            c = maybe_copy(p_ending1, copy_to)
-            if c:
-                manual_copies["07c_manual_ending1_answered"] = c
+            hud_ending3 = inspect_hud_state(page)
+            page.screenshot(path=str(p_ending3))
+            record_copy("10_manual_ending3_sealed", p_ending3)
 
-            # Test [R] restart cleanly returns to active watch without start overlay.
+            # Test [R] restart cleanly resets all 4-act state.
             page.keyboard.press("KeyR")
             advance_manual_by(page, 0.3, dt=dt)
             hud_restarted = inspect_hud_state(page)
 
-            # 8. Ending II ('LEFT BEHIND'): reach House #4 choice, then flee west past x <= 15 & bridge x <= 5.5.
-            for wx, wz in ((-5.6, 2.8), (11.0, 0.2), (15.2, -1.6), (19.2, -2.1), (21.4, -2.5)):
-                page.evaluate("([x, z]) => window.__setPlayerPos(x, z, 0.45)", [wx, wz])
-                advance_manual_by(page, 0.15, dt=dt)
-            advance_manual_by(page, 5.8, dt=dt)
+            # 9. Ending I ('ANSWERED'): complete Acts I->III, reach porch choice, press [E].
+            fast_unlock_act4_porch(page)
+            page.keyboard.press("KeyE")
+            advance_manual_by(page, 1.05, dt=dt)
+            hud_glide = inspect_hud_state(page)
+            page.screenshot(path=str(p_glide))
+            record_copy("07b_manual_silhouette_advance", p_glide)
 
-            # Retreat west past x <= 15 -> retreating bell + radio line.
+            advance_manual_by(page, 2.4, dt=dt)
+            hud_ending1 = inspect_hud_state(page)
+            page.screenshot(path=str(p_ending1))
+            record_copy("08_manual_ending1_answered", p_ending1)
+
+            # Restart & test Ending II ('LEFT BEHIND').
+            page.keyboard.press("KeyR")
+            advance_manual_by(page, 0.25, dt=dt)
+            fast_unlock_act4_porch(page)
+
             page.evaluate("() => window.__setPlayerPos(14.0, -1.2, -1.55)")
             advance_manual_by(page, 0.65, dt=dt)
             hud_flee_mid = inspect_hud_state(page)
 
-            # Cross back onto bridge x <= 5.5 -> Ending II ('LEFT BEHIND').
             page.evaluate("() => window.__setPlayerPos(4.5, -0.1, -1.55)")
             advance_manual_by(page, 2.4, dt=dt)
             hud_ending2 = inspect_hud_state(page)
             page.screenshot(path=str(p_ending2))
-            c = maybe_copy(p_ending2, copy_to)
-            if c:
-                manual_copies["08_manual_ending2_left_behind"] = c
+            record_copy("09_manual_ending2_left_behind", p_ending2)
 
             browser.close()
 
@@ -862,21 +967,23 @@ def run_manual_controls_test(
 
         issues: list[str] = []
         if diag.has_errors():
-            issues.append("Console/page/HTTP errors occurred during manual controls/endings test")
+            issues.append("Console/page/HTTP errors occurred during manual 4-act verification")
         if not webgl.get("ok"):
             issues.append("WebGL context check failed in manual mode")
         if not hud_prestart.get("startOverlayVisible"):
-            issues.append("Manual start overlay not visible on fresh manual launch")
+            issues.append("Manual start veil not visible on fresh manual launch")
         if hud_prestart.get("subtitleText") and "Watchman." in (hud_prestart.get("subtitleText") or ""):
             issues.append("Intro radio fired before player clicked/started watch in manual mode")
         if hud_started.get("startOverlayVisible"):
-            issues.append("Manual start overlay remained visible after click")
+            issues.append("Manual start veil remained visible after click")
         if not hud_started.get("objectiveVisible"):
             issues.append("Manual objective text not visible after starting watch")
+        if "OIL" not in (hud_started.get("text") or ""):
+            issues.append("Manual HUD missing OIL readout after starting watch")
         if not (hud_started.get("subtitleText") and "Watchman." in hud_started["subtitleText"]):
             issues.append("Intro radio subtitle did not trigger after starting manual watch")
         if not hud_clue.get("subtitleText"):
-            issues.append("[E] inspect clue did not show at starting landmark")
+            issues.append("[E] inspect clue did not show at starting campfire")
         if move_diff < 0.8:
             issues.append(f"WASD movement produced negligible visual change (diff={move_diff})")
         if stow_drop_300 <= 1.0:
@@ -884,29 +991,99 @@ def run_manual_controls_test(
         if relit_gain_300 <= 1.0:
             issues.append(f"[F] lantern re-equip did not noticeably brighten center area (gain={relit_gain_300})")
 
+        # Act I assertions.
+        mb_gs = hud_mist_block.get("gameState") or {}
+        if float((mb_gs.get("playerPos") or {}).get("x") or 0) > 17.55:
+            issues.append(f"Mist gate failed to block movement past x=17.4 (x={mb_gs.get('playerPos')})")
+        if "three" not in (hud_mist_block.get("subtitleText") or "").lower():
+            issues.append(f"Mist gate checkFirst radio did not trigger (sub={hud_mist_block.get('subtitleText')!r})")
+        if ((st_c1_before or {}).get("story") or {}).get("housesLit") != 0:
+            issues.append("Act I auto-counted Cottage 1 without [E] inspection")
+        if ((hud_c1.get("gameState") or {}).get("story") or {}).get("housesLit") != 1:
+            issues.append("[E] inspection at Cottage 1 did not increment housesLit to 1")
+        if ((hud_c2.get("gameState") or {}).get("story") or {}).get("housesLit") != 2:
+            issues.append("[E] inspection at Cottage 2 did not increment housesLit to 2")
+
+        # Act II assertions.
+        bo_story = (hud_blackout.get("gameState") or {}).get("story") or {}
+        if bo_story.get("timeLabel") != "03:22 AM" or bo_story.get("cottage1Lit", 1) > 0.1 or bo_story.get("housesLit") != 2:
+            issues.append(f"Act II blackout state invalid: {bo_story}")
+        if not (bo_story.get("stalker") or {}).get("visible"):
+            issues.append("Hollow Stalker did not become visible in Act II")
+        if "dark" not in (hud_blackout.get("subtitleText") or "").lower():
+            issues.append(f"Act II blackout radio did not fire (sub={hud_blackout.get('subtitleText')!r})")
+
+        st_lit_story = (hud_stalker_lit.get("gameState") or {}).get("story") or {}
+        if float(st_lit_story.get("stalkerProximity") or 0) <= 0.15:
+            issues.append(f"Hollow Stalker did not approach lit lantern (prox={st_lit_story.get('stalkerProximity')})")
+        if st_before_stealth and st_after_stealth:
+            if float(st_after_stealth.get("z", 0)) >= float(st_before_stealth.get("z", 0)) - 0.15:
+                issues.append(
+                    f"Stalker did not drift north/away when lantern stowed (z {st_before_stealth.get('z')} -> {st_after_stealth.get('z')})"
+                )
+
+        oil_before = ((st_before_refill or {}).get("story") or {}).get("oilPercent")
+        oil_after = ((st_after_refill or {}).get("story") or {}).get("oilPercent")
+        if not (isinstance(oil_before, (int, float)) and oil_before < 95):
+            issues.append(f"Lantern oil did not visibly drain while lit (oil_before={oil_before})")
+        if oil_after != 100:
+            issues.append(f"Campfire [E] refill did not restore oil to 100% (oil_after={oil_after})")
+
+        # Act III assertions.
+        c1r_story = (hud_c1_relit.get("gameState") or {}).get("story") or {}
+        if c1r_story.get("cottage1Lit", 0) < 0.9 or c1r_story.get("timeLabel") != "03:29 AM" or not c1r_story.get("boltVisible"):
+            issues.append(f"Act III Cottage 1 relight / boltVisible state invalid: {c1r_story}")
+        a3_story = (hud_act3_unlocked.get("gameState") or {}).get("story") or {}
+        if a3_story.get("mistGateBlocked") or a3_story.get("housesLit") != 4 or not a3_story.get("twistActive"):
+            issues.append(f"Act III mist unlock / 4-of-3 twist state invalid: {a3_story}")
+        ba_story = (hud_bolt_after.get("gameState") or {}).get("story") or {}
+        if not ba_story.get("hasBolt") or ba_story.get("boltVisible"):
+            issues.append(f"Mill bench [E] did not collect Iron Storm-Bolt: {ba_story}")
+        if "IRON BOLT" not in (hud_bolt_after.get("text") or ""):
+            issues.append("HUD missing IRON BOLT badge after collecting bolt")
+
+        # Act IV + Ending III ('SEALED') assertions.
         choice_story = (hud_choice.get("gameState") or {}).get("story") or {}
+        if (choice_story.get("stalker") or {}).get("visible"):
+            issues.append("Hollow Stalker remained visible at House #4 porch climax")
         if choice_story.get("ending") is not None:
             issues.append("Ending triggered prematurely while standing at House #4 porch")
-        if not hud_choice.get("inspectPromptVisible"):
-            issues.append("House #4 Act 5 choice prompt not visible when lantern went out")
+        if not hud_choice.get("inspectPromptVisible") or "[Q]" not in (hud_choice.get("inspectPromptText") or ""):
+            issues.append(f"House #4 [Q] bolt choice prompt missing (prompt={hud_choice.get('inspectPromptText')!r})")
 
+        slammed_story = (st_door_slammed or {}).get("story") or {}
+        if float(slammed_story.get("house4DoorOpen", 1)) > 0.25:
+            issues.append(f"[Q] did not slam House #4 door shut (doorOpen={slammed_story.get('house4DoorOpen')})")
+        snuffed_story = (st_house4_snuffed or {}).get("story") or {}
+        if snuffed_story.get("house4Lit", 1) > 0.1 or snuffed_story.get("timeLabel") != "04:00 AM" or snuffed_story.get("housesLit") != 3:
+            issues.append(f"Ending III SEALED did not snuff House #4 at 04:00 AM: {snuffed_story}")
+        end3_text = hud_ending3.get("endingText") or ""
+        if not hud_ending3.get("endingVisible") or "SEALED" not in end3_text or "ENDING III" not in end3_text:
+            issues.append(f"Ending III ('SEALED') overlay check failed (visible={hud_ending3.get('endingVisible')}, text={end3_text!r})")
+
+        # Restart assertion.
+        restarted_story = (hud_restarted.get("gameState") or {}).get("story") or {}
+        if (
+            restarted_story.get("housesLit") != 0
+            or restarted_story.get("hasBolt")
+            or restarted_story.get("timeLabel") != "03:14 AM"
+            or hud_restarted.get("endingVisible")
+            or hud_restarted.get("startOverlayVisible")
+        ):
+            issues.append(f"[R] restart did not cleanly reset 4-act state ({restarted_story})")
+
+        # Ending I ('ANSWERED') assertions.
         glide_story = (hud_glide.get("gameState") or {}).get("story") or {}
         if float(glide_story.get("silhouetteAdvance") or 0) < 0.35:
-            issues.append(
-                f"Ending I silhouetteAdvance did not ramp during glide ({glide_story.get('silhouetteAdvance')})"
-            )
+            issues.append(f"Ending I silhouetteAdvance did not ramp during glide ({glide_story.get('silhouetteAdvance')})")
         end1_text = hud_ending1.get("endingText") or ""
         if not hud_ending1.get("endingVisible") or "ANSWERED" not in end1_text or "ENDING I" not in end1_text:
             issues.append(f"Ending I ('ANSWERED') overlay check failed (visible={hud_ending1.get('endingVisible')}, text={end1_text!r})")
 
-        restarted_story = (hud_restarted.get("gameState") or {}).get("story") or {}
-        if restarted_story.get("housesLit") != 0 or hud_restarted.get("endingVisible") or hud_restarted.get("startOverlayVisible"):
-            issues.append(f"[R] restart did not cleanly reset game state ({restarted_story})")
-
+        # Ending II ('LEFT BEHIND') assertions.
         flee_sub = hud_flee_mid.get("subtitleText") or ""
         if "porch" not in flee_sub.lower():
             issues.append(f"Ending II retreating radio line did not fire at x=14 (subtitle={flee_sub!r})")
-
         end2_text = hud_ending2.get("endingText") or ""
         if not hud_ending2.get("endingVisible") or "LEFT BEHIND" not in end2_text or "ENDING II" not in end2_text:
             issues.append(f"Ending II ('LEFT BEHIND') overlay check failed (visible={hud_ending2.get('endingVisible')}, text={end2_text!r})")
@@ -924,21 +1101,36 @@ def run_manual_controls_test(
             "start_overlay_dismissed": not hud_started.get("startOverlayVisible"),
             "intro_triggered_after_start": bool(hud_started.get("subtitleText") and "Watchman." in hud_started["subtitleText"]),
             "clue_subtitle": hud_clue.get("subtitleText"),
-            "objectives_progression": objectives_seen,
+            "act1_mist_blocked_x": (mb_gs.get("playerPos") or {}).get("x"),
+            "act1_check_first_radio": hud_mist_block.get("subtitleText"),
+            "act2_blackout_time": bo_story.get("timeLabel"),
+            "act2_cottage1_lit": bo_story.get("cottage1Lit"),
+            "act2_stalker_lit_prox": st_lit_story.get("stalkerProximity"),
+            "act2_stalker_z_before_stealth": st_before_stealth.get("z"),
+            "act2_stalker_z_after_stealth": st_after_stealth.get("z"),
+            "oil_before_refill": oil_before,
+            "oil_after_refill": oil_after,
+            "act3_bolt_collected": ba_story.get("hasBolt"),
             "choice_prompt": hud_choice.get("inspectPromptText"),
             "choice_objective": hud_choice.get("objectiveText"),
+            "ending3_door_after_slam": slammed_story.get("house4DoorOpen"),
+            "ending3_dawn_time": snuffed_story.get("timeLabel"),
+            "ending3_text": end3_text,
+            "restart_clean": restarted_story.get("housesLit") == 0 and not hud_restarted.get("endingVisible"),
             "ending1_silhouette_advance_mid": glide_story.get("silhouetteAdvance"),
             "ending1_text": end1_text,
-            "restart_clean": restarted_story.get("housesLit") == 0 and not hud_restarted.get("endingVisible"),
             "ending2_flee_radio": flee_sub,
             "ending2_text": end2_text,
             "manual_screenshots": {
                 "05_manual_start_veil": str(p_start_veil),
                 "06_manual_objective_clue": str(p_obj_clue),
+                "06b_manual_blackout_stalker": str(p_stalker),
+                "06c_manual_mill_bolt": str(p_mill_bolt),
                 "07_manual_house4_choice": str(p_choice),
                 "07b_manual_silhouette_advance": str(p_glide),
                 "08_manual_ending1_answered": str(p_ending1),
                 "09_manual_ending2_left_behind": str(p_ending2),
+                "10_manual_ending3_sealed": str(p_ending3),
             },
             "copied_manual_artifacts": manual_copies,
             "states": {
@@ -1069,6 +1261,17 @@ def run_verify_all(args: argparse.Namespace) -> int:
             issues.append(f"Demo shot {k} unexpectedly showed manual objective text")
         if h.get("endingVisible"):
             issues.append(f"Demo shot {k} unexpectedly showed manual ending overlay")
+        ds = (h.get("gameState") or {}).get("story") or {}
+        if ds.get("oilPercent") is not None:
+            issues.append(f"Demo shot {k} unexpectedly exposed manual oilPercent ({ds.get('oilPercent')})")
+        if ds.get("hasBolt") or ds.get("boltVisible"):
+            issues.append(f"Demo shot {k} unexpectedly exposed manual iron bolt state")
+        if ds.get("mistGateBlocked"):
+            issues.append(f"Demo shot {k} unexpectedly had mistGateBlocked=true")
+        if (ds.get("stalker") or {}).get("visible"):
+            issues.append(f"Demo shot {k} unexpectedly showed Hollow Stalker")
+        if ds.get("cottage1Lit", 1) < 0.99 or ds.get("house4Lit", 1) < 0.99:
+            issues.append(f"Demo shot {k} unexpectedly dimmed cottage1Lit/house4Lit")
     if lantern_contrast["center_300_drop"] <= 1.0 and lantern_contrast["center_520_drop"] <= 1.0:
         issues.append(
             f"Demo lantern lit vs stowed shows insufficient center luminance drop "

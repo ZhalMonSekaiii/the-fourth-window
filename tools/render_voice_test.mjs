@@ -4,6 +4,7 @@
  * exact peak, RMS, clipping, FFT spectral band energy, and word-timing metrics.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +32,11 @@ import {
   generateLanternCrackleLoop,
   generateRadioStaticSpike,
   generateLanternDie,
+  generateDoorKnock,
+  generateDoorSlam,
+  generateHeartbeat,
+  generateOilRefill,
+  generateStalkerLunge,
   createSfxEngine,
 } from '../game/sfxSynth.js';
 
@@ -249,17 +255,35 @@ function softLimitBuffer(buf, ceiling = 0.89) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Synthesize & Verify All 3 Dialogue Lines + Concatenated dialogue_test.wav
+// 1. Synthesize & Verify All 6 Dialogue Lines (3 Demo + 3 Manual Radio Lines)
 // ---------------------------------------------------------------------------
-const lineOrder = ['intro', 'warning', 'whisper'];
+function sha256Hex(bytes) {
+  return crypto.createHash('sha256').update(bytes).digest('hex').toUpperCase();
+}
+
+const EXPECTED_DEMO_HASHES = Object.freeze({
+  'intro.wav': '342AC39FBCD63ECE21D9D4B6385657AF3A53AE7E401FA1A593116E043E157A5F',
+  'warning.wav': 'A9C0AE681D7DBA02C40573866D4B592D16F90149C2CA0D44F5937AE73AF7B58C',
+  'whisper.wav': '23DBD4DB1EF6392A9137CC7E9C56BB07743B4F4CBA3B21E577BBC2395C064324',
+  'dialogue_test.wav': '8B9D840040E46E5E1DB8623A230F0329C9532D74CAE4ECB41616D5C62456702A',
+  'sfx_test.wav': '734896BD24F22B31FAA3E62F397A02F28CCDE1C486C7AA05750DE9262C4FD5D3',
+});
+
+const demoLineOrder = ['intro', 'warning', 'whisper'];
+const manualLineOrder = ['checkFirst', 'blackout', 'flee'];
+const lineOrder = [...demoLineOrder, ...manualLineOrder];
 const durationTargets = {
   intro: [3000, 4200],
   warning: [3200, 4600],
   whisper: [1400, 2200],
+  checkFirst: [2600, 4800],
+  blackout: [3200, 5600],
+  flee: [2600, 4800],
 };
 
 const utterances = {};
 const dialogueReport = {};
+const demoHashesObserved = {};
 const failures = [];
 
 for (const id of lineOrder) {
@@ -270,6 +294,14 @@ for (const id of lineOrder) {
   const wavBytes = encodeWavMono16(utt.samples, VOICE_SAMPLE_RATE);
   const wavPath = path.join(OUT_DIR, `${id}.wav`);
   fs.writeFileSync(wavPath, wavBytes);
+
+  if (EXPECTED_DEMO_HASHES[`${id}.wav`]) {
+    const h = sha256Hex(wavBytes);
+    demoHashesObserved[`${id}.wav`] = h;
+    if (h !== EXPECTED_DEMO_HASHES[`${id}.wav`]) {
+      failures.push(`${id}.wav SHA256 drift: got ${h}, expected ${EXPECTED_DEMO_HASHES[`${id}.wav`]}`);
+    }
+  }
 
   const metrics = analyzeSamples(utt.samples, VOICE_SAMPLE_RATE);
   const wordCheck = validateWords(utt);
@@ -299,7 +331,7 @@ for (const id of lineOrder) {
   };
 }
 
-// Concatenate intro + 0.6s gap + warning + 0.6s gap + whisper into dialogue_test.wav
+// Concatenate intro + 0.6s gap + warning + 0.6s gap + whisper into dialogue_test.wav (byte-locked)
 const gapSamples = Math.round(0.6 * VOICE_SAMPLE_RATE);
 const totalDialogueSamples =
   utterances.intro.samples.length + gapSamples +
@@ -308,17 +340,40 @@ const totalDialogueSamples =
 
 const concatDialogue = new Float32Array(totalDialogueSamples);
 let cursor = 0;
-for (let i = 0; i < lineOrder.length; i++) {
-  const s = utterances[lineOrder[i]].samples;
+for (let i = 0; i < demoLineOrder.length; i++) {
+  const s = utterances[demoLineOrder[i]].samples;
   concatDialogue.set(s, cursor);
   cursor += s.length + gapSamples;
 }
 
 const dialogueTestBytes = encodeWavMono16(concatDialogue, VOICE_SAMPLE_RATE);
 fs.writeFileSync(path.join(OUT_DIR, 'dialogue_test.wav'), dialogueTestBytes);
+demoHashesObserved['dialogue_test.wav'] = sha256Hex(dialogueTestBytes);
+if (demoHashesObserved['dialogue_test.wav'] !== EXPECTED_DEMO_HASHES['dialogue_test.wav']) {
+  failures.push(`dialogue_test.wav SHA256 drift: got ${demoHashesObserved['dialogue_test.wav']}`);
+}
 const dialogueTestMetrics = analyzeSamples(concatDialogue, VOICE_SAMPLE_RATE);
 if (dialogueTestMetrics.clippedSamples > 0 || dialogueTestMetrics.peakAmplitude > 0.90) {
   failures.push(`dialogue_test.wav clipping/peak violation: peak=${dialogueTestMetrics.peakAmplitude}`);
+}
+
+// Concatenate the 3 new manual patrol radio lines into manual_voice_test.wav for audition
+const totalManualVoiceSamples =
+  utterances.checkFirst.samples.length + gapSamples +
+  utterances.blackout.samples.length + gapSamples +
+  utterances.flee.samples.length;
+const concatManualVoice = new Float32Array(totalManualVoiceSamples);
+let mCursor = 0;
+for (let i = 0; i < manualLineOrder.length; i++) {
+  const s = utterances[manualLineOrder[i]].samples;
+  concatManualVoice.set(s, mCursor);
+  mCursor += s.length + gapSamples;
+}
+const manualVoiceBytes = encodeWavMono16(concatManualVoice, VOICE_SAMPLE_RATE);
+fs.writeFileSync(path.join(OUT_DIR, 'manual_voice_test.wav'), manualVoiceBytes);
+const manualVoiceMetrics = analyzeSamples(concatManualVoice, VOICE_SAMPLE_RATE);
+if (manualVoiceMetrics.clippedSamples > 0 || manualVoiceMetrics.peakAmplitude > 0.90) {
+  failures.push(`manual_voice_test.wav clipping/peak violation: peak=${manualVoiceMetrics.peakAmplitude}`);
 }
 
 // Test arbitrary fallback G2P synthesis
@@ -351,6 +406,11 @@ const sfxClips = {
   lanternCrackle: generateLanternCrackleLoop(4, 1010),
   radioStaticSpike: generateRadioStaticSpike(0.9, 1111),
   lanternDie: generateLanternDie(1.9, 1212),
+  doorKnock: generateDoorKnock(1313),
+  doorSlam: generateDoorSlam(1414),
+  heartbeat: generateHeartbeat(1515),
+  oilRefill: generateOilRefill(1616),
+  stalkerLunge: generateStalkerLunge(1717),
 };
 
 const sfxReport = {};
@@ -400,9 +460,33 @@ mixInto(showcaseRaw, sfxClips.lanternDie, Math.round(14.80 * sr), 0.80);
 const showcaseBuf = softLimitBuffer(showcaseRaw, 0.89);
 const sfxTestBytes = encodeWavMono16(showcaseBuf, SFX_SAMPLE_RATE);
 fs.writeFileSync(path.join(OUT_DIR, 'sfx_test.wav'), sfxTestBytes);
+demoHashesObserved['sfx_test.wav'] = sha256Hex(sfxTestBytes);
+if (demoHashesObserved['sfx_test.wav'] !== EXPECTED_DEMO_HASHES['sfx_test.wav']) {
+  failures.push(`sfx_test.wav SHA256 drift: got ${demoHashesObserved['sfx_test.wav']}`);
+}
 const sfxTestMetrics = analyzeSamples(showcaseBuf, SFX_SAMPLE_RATE);
 if (sfxTestMetrics.clippedSamples > 0 || sfxTestMetrics.peakAmplitude > 0.90) {
   failures.push(`sfx_test.wav clipping/peak violation: peak=${sfxTestMetrics.peakAmplitude}`);
+}
+
+// Build dedicated manual-expansion SFX audition showcase (knock, oilRefill, heartbeat x3, stalkerLunge, doorSlam + muffled knock)
+const manualSfxDurSec = 10.6;
+const manualSfxRaw = new Float32Array(Math.round(manualSfxDurSec * SFX_SAMPLE_RATE));
+mixInto(manualSfxRaw, sfxClips.doorKnock, Math.round(0.25 * sr), 0.88);
+mixInto(manualSfxRaw, sfxClips.oilRefill, Math.round(1.95 * sr), 0.86);
+mixInto(manualSfxRaw, sfxClips.heartbeat, Math.round(3.45 * sr), 0.86);
+mixInto(manualSfxRaw, sfxClips.heartbeat, Math.round(4.15 * sr), 0.90);
+mixInto(manualSfxRaw, sfxClips.heartbeat, Math.round(4.78 * sr), 0.94);
+mixInto(manualSfxRaw, sfxClips.stalkerLunge, Math.round(5.45 * sr), 0.88);
+mixInto(manualSfxRaw, sfxClips.doorSlam, Math.round(7.30 * sr), 0.90);
+mixInto(manualSfxRaw, sfxClips.doorKnock, Math.round(8.85 * sr), 0.82);
+
+const manualSfxBuf = softLimitBuffer(manualSfxRaw, 0.89);
+const manualSfxBytes = encodeWavMono16(manualSfxBuf, SFX_SAMPLE_RATE);
+fs.writeFileSync(path.join(OUT_DIR, 'manual_sfx_test.wav'), manualSfxBytes);
+const manualSfxMetrics = analyzeSamples(manualSfxBuf, SFX_SAMPLE_RATE);
+if (manualSfxMetrics.clippedSamples > 0 || manualSfxMetrics.peakAmplitude > 0.90) {
+  failures.push(`manual_sfx_test.wav clipping/peak violation: peak=${manualSfxMetrics.peakAmplitude}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -414,26 +498,51 @@ const telCheck = nullVoicePlayer.sampleTelemetry(played.utterance, 1200);
 if (telCheck.activeWordIndex < 0) {
   failures.push('createVoicePlayer(null) telemetry smoke test failed');
 }
+for (const manualId of manualLineOrder) {
+  const mPlay = nullVoicePlayer.play(manualId);
+  const mTel = nullVoicePlayer.sampleTelemetry(mPlay.utterance, 1000);
+  if (mTel.activeWordIndex < 0) {
+    failures.push(`createVoicePlayer(null) telemetry smoke test failed on ${manualId}`);
+  }
+}
 const nullSfx = createSfxEngine(null);
 nullSfx.unlock();
 nullSfx.setAmbientMix({ rain: 0.7, lantern: 0.5, waterwheel: 0.3, tension: 0.2 });
 nullSfx.trigger('bell');
 nullSfx.trigger('footstep', { surface: 'bridge' });
+nullSfx.trigger('knock');
+nullSfx.trigger('doorSlam');
+nullSfx.trigger('heartbeat');
+nullSfx.trigger('oilRefill');
+nullSfx.trigger('stalkerLunge');
 nullSfx.dispose();
 
 // ---------------------------------------------------------------------------
 // 4. Write capture/audio_verify/audio_report.json & Summary Output
 // ---------------------------------------------------------------------------
+const demoByteIdentical = Object.keys(EXPECTED_DEMO_HASHES).every(
+  (k) => demoHashesObserved[k] === EXPECTED_DEMO_HASHES[k]
+);
+
 const report = {
   generatedAt: new Date().toISOString(),
   sampleRate: VOICE_SAMPLE_RATE,
   passed: failures.length === 0,
   failures,
+  demoByteIdentity: {
+    allByteIdentical: demoByteIdentical,
+    sha256: demoHashesObserved,
+  },
   dialogue: dialogueReport,
   dialogueTestConcat: {
     wavFile: 'capture/audio_verify/dialogue_test.wav',
     wavBytes: dialogueTestBytes.byteLength,
     metrics: dialogueTestMetrics,
+  },
+  manualVoiceShowcase: {
+    wavFile: 'capture/audio_verify/manual_voice_test.wav',
+    wavBytes: manualVoiceBytes.byteLength,
+    metrics: manualVoiceMetrics,
   },
   fallbackG2PTest: {
     text: fallbackUtt.text,
@@ -446,6 +555,11 @@ const report = {
     wavBytes: sfxTestBytes.byteLength,
     metrics: sfxTestMetrics,
   },
+  manualSfxShowcase: {
+    wavFile: 'capture/audio_verify/manual_sfx_test.wav',
+    wavBytes: manualSfxBytes.byteLength,
+    metrics: manualSfxMetrics,
+  },
   sfxGenerators: sfxReport,
 };
 
@@ -453,23 +567,32 @@ const reportPath = path.join(OUT_DIR, 'audio_report.json');
 fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
 
 console.log('=== THE FOURTH WINDOW — AUDIO VERIFICATION REPORT ===');
+console.log(`Demo WAVs byte-identical: ${demoByteIdentical}`);
 for (const id of lineOrder) {
   const r = dialogueReport[id];
   const m = r.metrics;
   console.log(
-    `[VOICE ${id.padEnd(7)} | ${r.preset.padEnd(7)}] dur=${m.durationMs.toFixed(0)}ms  peak=${m.peakAmplitude.toFixed(4)} (${m.peakDbfs.toFixed(2)} dBFS)  ` +
+    `[VOICE ${id.padEnd(10)} | ${r.preset.padEnd(7)}] dur=${m.durationMs.toFixed(0)}ms  peak=${m.peakAmplitude.toFixed(4)} (${m.peakDbfs.toFixed(2)} dBFS)  ` +
     `rms=${m.rmsDbfs.toFixed(2)} dBFS (active ${m.activeRmsDbfs.toFixed(2)} dBFS)  clip=${m.clippedSamples}  ` +
     `band340-2900=${(m.spectral.speechBand340to2900HzRatio * 100).toFixed(1)}%  words=${r.wordTiming.wordCount} monotonic=${r.wordTiming.monotonic}`
   );
   console.log('   words:', r.wordTiming.words.map((w) => `${w.word}[${w.startMs.toFixed(0)}-${w.endMs.toFixed(0)}]`).join(' '));
 }
 console.log(
-  `[CONCAT dialogue_test.wav] dur=${dialogueTestMetrics.durationMs.toFixed(0)}ms  peak=${dialogueTestMetrics.peakAmplitude.toFixed(4)}  ` +
+  `[CONCAT dialogue_test.wav]    dur=${dialogueTestMetrics.durationMs.toFixed(0)}ms  peak=${dialogueTestMetrics.peakAmplitude.toFixed(4)}  ` +
   `rms=${dialogueTestMetrics.rmsDbfs.toFixed(2)} dBFS  clip=${dialogueTestMetrics.clippedSamples}`
 );
 console.log(
-  `[SHOWCASE sfx_test.wav]   dur=${sfxTestMetrics.durationMs.toFixed(0)}ms  peak=${sfxTestMetrics.peakAmplitude.toFixed(4)}  ` +
+  `[CONCAT manual_voice_test.wav] dur=${manualVoiceMetrics.durationMs.toFixed(0)}ms  peak=${manualVoiceMetrics.peakAmplitude.toFixed(4)}  ` +
+  `rms=${manualVoiceMetrics.rmsDbfs.toFixed(2)} dBFS  clip=${manualVoiceMetrics.clippedSamples}`
+);
+console.log(
+  `[SHOWCASE sfx_test.wav]       dur=${sfxTestMetrics.durationMs.toFixed(0)}ms  peak=${sfxTestMetrics.peakAmplitude.toFixed(4)}  ` +
   `rms=${sfxTestMetrics.rmsDbfs.toFixed(2)} dBFS  clip=${sfxTestMetrics.clippedSamples}`
+);
+console.log(
+  `[SHOWCASE manual_sfx_test.wav] dur=${manualSfxMetrics.durationMs.toFixed(0)}ms  peak=${manualSfxMetrics.peakAmplitude.toFixed(4)}  ` +
+  `rms=${manualSfxMetrics.rmsDbfs.toFixed(2)} dBFS  clip=${manualSfxMetrics.clippedSamples}`
 );
 console.log(`SFX generators checked: ${Object.keys(sfxReport).length} (all clip-free: ${Object.values(sfxReport).every((x) => x.ok)})`);
 console.log(`Report written: ${reportPath}`);

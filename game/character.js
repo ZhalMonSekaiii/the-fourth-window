@@ -273,6 +273,7 @@ export function createWatchman(scene) {
   let lanternEquipped = true;
   let lanternBlend = 1.0; // 1 = lit & raised, 0 = stowed under cloak
   let lanternDying = 0.0; // 0 = healthy, 1 = extinguished
+  let lanternOil = 1.0; // 1 = full oil (default for ?demo=1), < 0.25 dims toward emergency ember
   let walkPhase = 0.0;
   let currentSpeed = 0.0;
   let currentIntensity = 5.4;
@@ -290,6 +291,10 @@ export function createWatchman(scene) {
 
   function setLanternDying(progress) {
     lanternDying = THREE.MathUtils.clamp(progress, 0, 1);
+  }
+
+  function setLanternOil(oil01) {
+    lanternOil = THREE.MathUtils.clamp(Number.isFinite(oil01) ? oil01 : 1.0, 0, 1);
   }
 
   function update(dt, elapsed) {
@@ -352,21 +357,35 @@ export function createWatchman(scene) {
       }
     }
 
-    const totalLit = easedBlend * dyingFactor;
-    currentIntensity = 7.6 * flicker * totalLit;
-    lanternLight.intensity = currentIntensity;
-    groundBounceLight.intensity = 2.35 * flicker * totalLit;
+    // Low-oil dimming & tighter anxious flicker below 25% oil (1.0 when full — ?demo=1 untouched)
+    let oilFactor = 1.0;
+    let oilFlicker = flicker;
+    if (lanternOil < 0.25) {
+      const lowU = THREE.MathUtils.clamp(lanternOil / 0.25, 0, 1);
+      const lowSmooth = lowU * lowU * (3 - 2 * lowU);
+      oilFactor = THREE.MathUtils.lerp(0.22, 1.0, lowSmooth);
+      const lowStress = 1.0 - lowU;
+      const tightJitter =
+        Math.sin(elapsed * 27.5) * 0.14 +
+        Math.sin(elapsed * 41.3 + 0.8) * 0.09;
+      oilFlicker = Math.max(0.45, flicker + tightJitter * lowStress);
+    }
 
-    glassMat.emissiveIntensity = 3.5 * flicker * totalLit;
+    const totalLit = easedBlend * dyingFactor * oilFactor;
+    currentIntensity = 7.6 * oilFlicker * totalLit;
+    lanternLight.intensity = currentIntensity;
+    groundBounceLight.intensity = 2.35 * oilFlicker * totalLit;
+
+    glassMat.emissiveIntensity = 3.5 * oilFlicker * totalLit;
     glassMat.color.setHex(totalLit > 0.05 ? 0xffd089 : 0x3b4856);
     flameMesh.visible = totalLit > 0.04;
     flameMesh.scale.set(
-      0.85 + 0.18 * flicker,
-      (0.8 + 0.28 * flicker) * Math.max(0.2, totalLit),
-      0.85 + 0.18 * flicker
+      0.85 + 0.18 * oilFlicker,
+      (0.8 + 0.28 * oilFlicker) * Math.max(0.2, totalLit),
+      0.85 + 0.18 * oilFlicker
     );
-    haloMat.opacity = 0.86 * totalLit * (0.9 + 0.12 * flicker);
-    haloSprite.scale.setScalar(1.62 + 0.18 * flicker);
+    haloMat.opacity = 0.86 * totalLit * (0.9 + 0.12 * oilFlicker);
+    haloSprite.scale.setScalar((1.62 + 0.18 * oilFlicker) * (0.72 + 0.28 * oilFactor));
 
     // Update world position for reflection lights & ember spawning
     root.updateMatrixWorld(true);
@@ -402,12 +421,16 @@ export function createWatchman(scene) {
   }
 
   function getLanternState() {
+    const lowScale = lanternOil < 0.25
+      ? THREE.MathUtils.lerp(0.22, 1.0, THREE.MathUtils.clamp(lanternOil / 0.25, 0, 1))
+      : 1.0;
     return {
       position: lanternWorldPos.clone(),
       intensity: currentIntensity,
       color: [1.0, 0.61, 0.22],
       equipped: lanternEquipped,
-      blend: lanternBlend * (1.0 - lanternDying),
+      blend: lanternBlend * (1.0 - lanternDying) * lowScale,
+      oil: lanternOil,
     };
   }
 
@@ -416,6 +439,7 @@ export function createWatchman(scene) {
     setPose,
     setLanternEquipped,
     setLanternDying,
+    setLanternOil,
     update,
     getLanternState,
   };

@@ -746,7 +746,7 @@ function createChimneySmokeEmitter(worldPos, smokeTex) {
 }
 
 function buildCottage(cfg, tex, mats, shared) {
-  const { x, z, rotY = 0, scale = 1.0, isHouse4 = false, chimneySide = 1, sideWindows = ['left'] } = cfg;
+  const { x, z, rotY = 0, scale = 1.0, isHouse4 = false, cottageId = 0, chimneySide = 1, sideWindows = ['left'] } = cfg;
   const group = new THREE.Group();
   const baseY = getTerrainHeight(x, z);
   group.position.set(x, baseY, z);
@@ -1128,6 +1128,7 @@ function buildCottage(cfg, tex, mats, shared) {
       baseEmissive: isHouse4 ? 2.9 : 2.5,
       phase: x * 0.5 + ws.lx * 1.3,
       isHouse4,
+      cottageId,
     });
 
     if (house4Rig) house4Rig.windowPanes.push(win.paneMat);
@@ -1149,6 +1150,7 @@ function buildCottage(cfg, tex, mats, shared) {
         phase: x * 0.7 + ws.lz,
         worldPos: lightWorld,
         isHouse4,
+        cottageId,
       });
       if (house4Rig) house4Rig.windowLights.push(pLight);
     }
@@ -2002,7 +2004,244 @@ function buildMistSystem() {
     });
   }
 
-  return { group, ambientPlanes, gatePlanes };
+  return { group, mistTex, ambientPlanes, gatePlanes };
+}
+
+// ---------- Hollow Stalker 3D Entity (Manual Act II/III Hunter — hidden in ?demo=1) ----------
+
+function buildHollowStalker(mistTex, glowTex) {
+  const root = new THREE.Group();
+  root.visible = false;
+
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const cloakMat = new THREE.MeshStandardMaterial({
+    color: 0x080e16,
+    roughness: 0.94,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.96,
+  });
+  const mantleMat = new THREE.MeshStandardMaterial({
+    color: 0x101c2a,
+    roughness: 0.88,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.94,
+  });
+
+  // Tall tattered dark-cloaked lower skirt (~2.38u overall stature — looms over watchman)
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.44, 1.32, 10), cloakMat);
+  skirt.position.y = 0.72;
+  skirt.castShadow = true;
+  bodyPivot.add(skirt);
+
+  // Tattered floating coat strips around hem
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.3;
+    const strip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.62, 5), cloakMat);
+    strip.position.set(Math.cos(a) * 0.32, 0.36, Math.sin(a) * 0.32);
+    strip.rotation.x = Math.PI;
+    bodyPivot.add(strip);
+  }
+
+  // Gaunt elongated upper torso & hunched cowl shoulders
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.68, 10), cloakMat);
+  torso.position.y = 1.56;
+  torso.castShadow = true;
+  bodyPivot.add(torso);
+
+  const cowl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 0.38, 10), mantleMat);
+  cowl.position.y = 1.80;
+  cowl.castShadow = true;
+  bodyPivot.add(cowl);
+
+  // Long uncanny articulated reaching arms
+  const leftArmPivot = new THREE.Group();
+  leftArmPivot.position.set(-0.34, 1.82, 0.04);
+  bodyPivot.add(leftArmPivot);
+  const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.036, 1.06, 7), cloakMat);
+  leftArm.position.set(-0.02, -0.52, 0.04);
+  leftArm.rotation.z = -0.07;
+  leftArmPivot.add(leftArm);
+
+  const rightArmPivot = new THREE.Group();
+  rightArmPivot.position.set(0.34, 1.82, 0.04);
+  bodyPivot.add(rightArmPivot);
+  const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.036, 1.06, 7), cloakMat);
+  rightArm.position.set(0.02, -0.52, 0.04);
+  rightArm.rotation.z = 0.07;
+  rightArmPivot.add(rightArm);
+
+  // Hooded gaunt tilted head + cold-pale glowing eyes
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 2.12, 0.06);
+  bodyPivot.add(headGroup);
+
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), mantleMat);
+  hood.scale.set(0.92, 1.24, 1.08);
+  hood.castShadow = true;
+  headGroup.add(hood);
+
+  const hoodTail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 7), cloakMat);
+  hoodTail.position.set(0, 0.06, -0.20);
+  hoodTail.rotation.x = -Math.PI * 0.46;
+  headGroup.add(hoodTail);
+
+  const eyeMat = new THREE.MeshBasicMaterial({
+    color: 0xdaf2ff,
+    transparent: true,
+    opacity: 0.95,
+  });
+  const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), eyeMat);
+  leftEye.position.set(-0.058, 0.01, 0.20);
+  const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), eyeMat);
+  rightEye.position.set(0.058, 0.02, 0.20);
+  headGroup.add(leftEye);
+  headGroup.add(rightEye);
+
+  const eyeHaloMat = new THREE.SpriteMaterial({
+    map: glowTex,
+    color: 0x9ad4ff,
+    transparent: true,
+    opacity: 0.46,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const eyeHalo = new THREE.Sprite(eyeHaloMat);
+  eyeHalo.position.set(0, 0.01, 0.22);
+  eyeHalo.scale.set(0.55, 0.28, 1);
+  headGroup.add(eyeHalo);
+
+  // Dark swirling shadow-mist aura ring trailing at its feet
+  const footMistMat = new THREE.MeshBasicMaterial({
+    map: mistTex,
+    color: 0x162638,
+    transparent: true,
+    opacity: 0.62,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const footMist = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), footMistMat);
+  footMist.rotation.x = -Math.PI / 2;
+  footMist.position.y = 0.07;
+  footMist.renderOrder = 5;
+  root.add(footMist);
+
+  const outerMistMat = new THREE.MeshBasicMaterial({
+    map: mistTex,
+    color: 0x4b7499,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const outerMist = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.9), outerMistMat);
+  outerMist.rotation.x = -Math.PI / 2;
+  outerMist.position.y = 0.14;
+  outerMist.renderOrder = 5;
+  root.add(outerMist);
+
+  // Subtle cold eerie aura PointLight so the Stalker silhouette reads clearly in rain-soaked dark
+  const auraLight = new THREE.PointLight(0x5b92bf, 0, 5.8, 1.75);
+  auraLight.position.set(0, 1.55, 0.28);
+  root.add(auraLight);
+
+  return {
+    root,
+    bodyPivot,
+    leftArmPivot,
+    rightArmPivot,
+    headGroup,
+    footMist,
+    outerMist,
+    cloakMat,
+    mantleMat,
+    eyeMat,
+    eyeHaloMat,
+    footMistMat,
+    outerMistMat,
+    auraLight,
+  };
+}
+
+// ---------- Waterwheel Mill Bench & Iron Storm-Bolt Pickup Prop (7.55, y, -2.55) ----------
+
+function buildMillBoltPickup(mats, tex) {
+  const bx = 7.55;
+  const bz = -2.55;
+  const by = getTerrainHeight(bx, bz);
+
+  // Complete pickup assembly (hidden when !boltVisible so ?demo=1 stays 100% pixel-identical!)
+  const group = new THREE.Group();
+  group.position.set(bx, by, bz);
+  group.rotation.y = 0.14;
+  group.visible = false;
+
+  // Weathered timber mill bench supporting the iron storm-bolt
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.10, 0.44), mats.door);
+  seat.position.y = 0.46;
+  seat.castShadow = true;
+  seat.receiveShadow = true;
+  group.add(seat);
+
+  for (const lx of [-0.46, 0.46]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.46, 0.36), mats.timber);
+    leg.position.set(lx, 0.23, 0);
+    leg.castShadow = true;
+    group.add(leg);
+  }
+
+  // Heavy forged Iron Storm-Bolt resting atop the bench
+  const ironBoltMat = new THREE.MeshStandardMaterial({
+    color: 0x9cb1c7,
+    emissive: 0x2b4560,
+    emissiveIntensity: 0.45,
+    roughness: 0.26,
+    metalness: 0.88,
+  });
+
+  const boltGroup = new THREE.Group();
+  boltGroup.position.set(0, 0.56, 0.02);
+  boltGroup.rotation.y = -0.22;
+  group.add(boltGroup);
+
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.72, 8), ironBoltMat);
+  bar.rotation.z = Math.PI / 2;
+  bar.castShadow = true;
+  boltGroup.add(bar);
+
+  for (const sx of [-0.18, 0.18]) {
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.16), ironBoltMat);
+    bracket.position.set(sx, -0.01, 0);
+    boltGroup.add(bracket);
+  }
+
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.022, 6, 12), ironBoltMat);
+  handle.position.set(0.32, 0.04, 0.05);
+  handle.rotation.x = Math.PI * 0.35;
+  boltGroup.add(handle);
+
+  // Subtle pale moonlight metallic glint sprite + soft cool-silver highlight light
+  const glintMat = new THREE.SpriteMaterial({
+    map: tex.glowTex,
+    color: 0xc2e2ff,
+    transparent: true,
+    opacity: 0.62,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const glintSprite = new THREE.Sprite(glintMat);
+  glintSprite.position.set(0.12, 0.68, 0.04);
+  glintSprite.scale.set(0.95, 0.95, 1);
+  group.add(glintSprite);
+
+  const glintLight = new THREE.PointLight(0xaad2f5, 1.55, 3.8, 1.7);
+  glintLight.position.set(0, 0.92, 0.18);
+  group.add(glintLight);
+
+  return { group, ironBoltMat, glintMat, glintSprite, glintLight };
 }
 
 export function createWorld(scene, options = {}) {
@@ -2038,12 +2277,13 @@ export function createWorld(scene, options = {}) {
 
   group.add(buildTimberBridge(tex));
 
-  // 4 Distinct Village Cottages
+  // 4 Distinct Village Cottages (tagged by cottageId for Act II blackout & Ending III snuff-out)
   const c1 = buildCottage({
     x: WORLD_WAYPOINTS.cottage1.x,
     z: WORLD_WAYPOINTS.cottage1.z,
     rotY: 0.12,
     scale: 1.0,
+    cottageId: 1,
     chimneySide: 1,
     sideWindows: ['left'],
   }, tex, mats, shared);
@@ -2054,6 +2294,7 @@ export function createWorld(scene, options = {}) {
     z: WORLD_WAYPOINTS.cottage2.z,
     rotY: -0.56 * Math.PI,
     scale: 0.98,
+    cottageId: 2,
     chimneySide: -1,
     sideWindows: ['right'], // Faces SW directly toward camera!
   }, tex, mats, shared);
@@ -2064,6 +2305,7 @@ export function createWorld(scene, options = {}) {
     z: WORLD_WAYPOINTS.cottage3.z,
     rotY: 0.08,
     scale: 1.02,
+    cottageId: 3,
     chimneySide: 1,
     sideWindows: ['left'],
   }, tex, mats, shared);
@@ -2075,6 +2317,7 @@ export function createWorld(scene, options = {}) {
     rotY: -0.24 * Math.PI,
     scale: 1.06,
     isHouse4: true,
+    cottageId: 4,
     chimneySide: -1,
     sideWindows: ['left'],
   }, tex, mats, shared);
@@ -2093,6 +2336,12 @@ export function createWorld(scene, options = {}) {
   const mist = buildMistSystem();
   group.add(mist.group);
 
+  const stalkerRig = buildHollowStalker(mist.mistTex, tex.glowTex);
+  group.add(stalkerRig.root);
+
+  const boltPickupRig = buildMillBoltPickup(mats, tex);
+  group.add(boltPickupRig.group);
+
   // Add smoke puff groups into scene root (world coordinates)
   for (const em of shared.smokeEmitters) {
     group.add(em.group);
@@ -2100,10 +2349,16 @@ export function createWorld(scene, options = {}) {
 
   const warmAmberColor = new THREE.Color(0xff9632);
   const house4CrimsonColor = new THREE.Color(0xff5e2e);
+  const litPaneColor = new THREE.Color(0xffd699);
+  const darkPaneColor = new THREE.Color(0x1b2938);
   const eerieWarmBackColor = new THREE.Color(0xdc7636);
   const icyFlashBackColor = new THREE.Color(0xc2e2ff);
   const backGlowCol = new THREE.Color();
   const tmpColor = new THREE.Color();
+
+  let cottage1LitSmooth = 1.0;
+  let house4LitSmooth = 1.0;
+  let mistBlockedSmooth = 0.0;
 
   function update(dt, elapsed, state = {}) {
     const house4DoorOpen = clamp(state.house4DoorOpen || 0, 0, 1);
@@ -2111,6 +2366,23 @@ export function createWorld(scene, options = {}) {
     const mistParting = clamp(state.mistParting || 0, 0, 1);
     const silhouetteAdvance = clamp(state.silhouetteAdvance || 0, 0, 1);
     const twistActive = Boolean(state.twistActive);
+    const targetCottage1Lit = state.cottage1Lit !== undefined ? clamp(state.cottage1Lit, 0, 1) : 1.0;
+    const targetHouse4Lit = state.house4Lit !== undefined ? clamp(state.house4Lit, 0, 1) : 1.0;
+    const mistGateBlocked = Boolean(state.mistGateBlocked);
+    const stalkerState = state.stalker || null;
+    const boltVisible = Boolean(state.boltVisible);
+
+    // Crisp smooth transitions for Act II blackout, Ending III snuff-out, and blocked mist thickening
+    const litStep = Math.min(1, dt * 11.0);
+    cottage1LitSmooth += (targetCottage1Lit - cottage1LitSmooth) * litStep;
+    if (Math.abs(targetCottage1Lit - cottage1LitSmooth) < 0.005) cottage1LitSmooth = targetCottage1Lit;
+
+    house4LitSmooth += (targetHouse4Lit - house4LitSmooth) * litStep;
+    if (Math.abs(targetHouse4Lit - house4LitSmooth) < 0.005) house4LitSmooth = targetHouse4Lit;
+
+    const targetBlocked = mistGateBlocked ? 1.0 : 0.0;
+    mistBlockedSmooth += (targetBlocked - mistBlockedSmooth) * Math.min(1, dt * 4.5);
+    if (Math.abs(targetBlocked - mistBlockedSmooth) < 0.004) mistBlockedSmooth = targetBlocked;
 
     // Turning waterwheel & animated spray droplets
     watermill.wheelPivot.rotation.x -= dt * 0.68;
@@ -2145,12 +2417,14 @@ export function createWorld(scene, options = {}) {
       m.mat.opacity = m.baseOp * (0.85 + 0.15 * Math.sin(elapsed * 0.6 + m.phase)) * (1.0 + lightningFlash * 0.35);
     }
     const easedPart = mistParting * mistParting * (3 - 2 * mistParting);
+    const blockShiftX = -1.15 * mistBlockedSmooth;
+    const blockOpBoost = 1.0 + 0.48 * mistBlockedSmooth;
     for (const g of mist.gatePlanes) {
       const spread = easedPart * 4.6 * g.side;
       // Spread perpendicular to SW->NE approach along (+0.707, +0.707)
-      g.mesh.position.x = g.baseX + spread * Math.SQRT1_2 + Math.sin(elapsed * 0.45 + g.phase) * 0.35;
+      g.mesh.position.x = g.baseX + blockShiftX + spread * Math.SQRT1_2 + Math.sin(elapsed * 0.45 + g.phase) * 0.35;
       g.mesh.position.z = g.baseZ + spread * Math.SQRT1_2 + Math.cos(elapsed * 0.38 + g.phase) * 0.35;
-      g.mat.opacity = g.baseOp * (1.0 - easedPart * 0.88) * (1.0 + lightningFlash * 0.3);
+      g.mat.opacity = Math.min(0.88, g.baseOp * blockOpBoost * (1.0 - easedPart * 0.88) * (1.0 + lightningFlash * 0.3));
       g.mesh.visible = g.mat.opacity > 0.015;
     }
 
@@ -2189,10 +2463,13 @@ export function createWorld(scene, options = {}) {
       cf.sparkGeom.attributes.position.needsUpdate = true;
     }
 
-    // Subtle organic candle flicker on cottage windows + House #4 twist tint
+    // Subtle organic candle flicker on cottage windows + Act II Cottage 1 blackout + House #4 twist/snuff
     for (const wg of shared.windowGlows) {
+      const litScale = wg.cottageId === 1 ? cottage1LitSmooth : (wg.isHouse4 ? house4LitSmooth : 1.0);
       const f = 1.0 + Math.sin(elapsed * 3.7 + wg.phase) * 0.05 + Math.sin(elapsed * 7.9 + wg.phase) * 0.03;
-      wg.paneMat.emissiveIntensity = wg.baseEmissive * f;
+      wg.paneMat.emissiveIntensity = wg.baseEmissive * f * litScale;
+      wg.paneMat.color.copy(darkPaneColor).lerp(litPaneColor, litScale);
+      wg.haloMat.opacity = 0.48 * litScale;
       if (wg.isHouse4) {
         tmpColor.copy(warmAmberColor).lerp(house4CrimsonColor, twistActive ? 0.55 : 0.12);
         wg.paneMat.emissive.copy(tmpColor);
@@ -2200,8 +2477,9 @@ export function createWorld(scene, options = {}) {
       }
     }
     for (const wl of shared.windowLights) {
+      const litScale = wl.cottageId === 1 ? cottage1LitSmooth : (wl.isHouse4 ? house4LitSmooth : 1.0);
       const f = 1.0 + Math.sin(elapsed * 3.7 + wl.phase) * 0.06;
-      wl.light.intensity = wl.baseIntensity * f;
+      wl.light.intensity = wl.baseIntensity * f * litScale;
       if (wl.isHouse4) {
         tmpColor.copy(warmAmberColor).lerp(house4CrimsonColor, twistActive ? 0.48 : 0.1);
         wl.light.color.copy(tmpColor);
@@ -2221,7 +2499,7 @@ export function createWorld(scene, options = {}) {
       }
     }
 
-    // House #4 inward-hinged door & high-contrast backlit silhouette reveal
+    // House #4 inward-hinged door & high-contrast backlit silhouette reveal (snuffs cleanly on Ending III SEALED)
     if (house4Rig) {
       const easedDoor = house4DoorOpen * house4DoorOpen * (3 - 2 * house4DoorOpen);
       house4Rig.doorPivot.rotation.y = easedDoor * 1.28;
@@ -2229,15 +2507,15 @@ export function createWorld(scene, options = {}) {
       // Eerie amber-to-icy-lightning backlit doorway interior behind the pitch-dark silhouette
       backGlowCol.copy(eerieWarmBackColor).lerp(icyFlashBackColor, clamp(lightningFlash * 1.35, 0, 1));
 
-      const backEmissive = easedDoor * (0.68 + lightningFlash * 2.15);
+      const backEmissive = easedDoor * (0.68 + lightningFlash * 2.15) * house4LitSmooth;
       house4Rig.interiorBackdropMat.emissive.copy(backGlowCol);
       house4Rig.interiorBackdropMat.emissiveIntensity = backEmissive;
 
       house4Rig.interiorGlowFloorMat.emissive.copy(backGlowCol);
-      house4Rig.interiorGlowFloorMat.emissiveIntensity = easedDoor * (0.45 + lightningFlash * 1.65);
+      house4Rig.interiorGlowFloorMat.emissiveIntensity = easedDoor * (0.45 + lightningFlash * 1.65) * house4LitSmooth;
 
-      house4Rig.interiorFlashLight.intensity = lightningFlash * 14.0 * (0.2 + 0.8 * easedDoor);
-      house4Rig.interiorSeepLight.intensity = easedDoor * 2.4 + lightningFlash * 1.8;
+      house4Rig.interiorFlashLight.intensity = lightningFlash * 14.0 * (0.2 + 0.8 * easedDoor) * house4LitSmooth;
+      house4Rig.interiorSeepLight.intensity = (easedDoor * 2.4 + lightningFlash * 1.8) * house4LitSmooth;
 
       // Ending I ('answered'): silhouette glides smoothly out through the open doorway toward the porch
       const easedAdv = silhouetteAdvance * silhouetteAdvance * (3 - 2 * silhouetteAdvance);
@@ -2250,8 +2528,60 @@ export function createWorld(scene, options = {}) {
       house4Rig.silhouetteGroup.rotation.x = easedAdv * 0.08;
 
       // Subtle cold pinpoint eye reflection once door opens wide (intensifies when advancing)
-      const eyeVis = smoothstep(0.45, 0.88, easedDoor) * (0.45 + 0.55 * lightningFlash);
+      const eyeVis = smoothstep(0.45, 0.88, easedDoor) * (0.45 + 0.55 * lightningFlash) * house4LitSmooth;
       house4Rig.eyeMat.opacity = Math.max(eyeVis, easedAdv * 0.96);
+    }
+
+    // Hollow Stalker 3D hunter (manual Act II/III only — strictly hidden in ?demo=1)
+    if (stalkerState && stalkerState.visible && (stalkerState.opacity ?? 1) > 0.02) {
+      const sx = Number.isFinite(stalkerState.x) ? stalkerState.x : 2.4;
+      const sz = Number.isFinite(stalkerState.z) ? stalkerState.z : -3.6;
+      const sy = Math.max(getGroundHeight(sx, sz), WATER_LEVEL + 0.05);
+      const sOp = clamp(stalkerState.opacity ?? 1, 0, 1);
+      const ag = clamp(stalkerState.agitation ?? 0, 0, 1);
+
+      stalkerRig.root.visible = true;
+      stalkerRig.root.position.set(sx, sy, sz);
+      if (Number.isFinite(stalkerState.yaw)) {
+        stalkerRig.root.rotation.y = stalkerState.yaw;
+      }
+
+      // Eerie swaying stride & hungry forward lean as agitation rises
+      const swayFreq = 2.4 + ag * 2.2;
+      stalkerRig.bodyPivot.position.y = Math.sin(elapsed * swayFreq) * 0.065;
+      stalkerRig.bodyPivot.rotation.z = Math.sin(elapsed * swayFreq * 0.65) * (0.055 + ag * 0.045);
+      stalkerRig.bodyPivot.rotation.x = 0.05 + ag * 0.14;
+      stalkerRig.headGroup.rotation.z = 0.12 + Math.sin(elapsed * 1.9) * 0.08;
+
+      const reach = -0.15 - ag * 0.52;
+      stalkerRig.leftArmPivot.rotation.x = reach + Math.sin(elapsed * swayFreq) * 0.18;
+      stalkerRig.rightArmPivot.rotation.x = reach - Math.sin(elapsed * swayFreq) * 0.18;
+
+      stalkerRig.footMist.rotation.z = elapsed * 0.55;
+      stalkerRig.outerMist.rotation.z = -elapsed * 0.35;
+
+      stalkerRig.cloakMat.opacity = 0.96 * sOp;
+      stalkerRig.mantleMat.opacity = 0.94 * sOp;
+      stalkerRig.eyeMat.opacity = (0.72 + 0.28 * Math.sin(elapsed * 5.2)) * sOp;
+      stalkerRig.eyeHaloMat.opacity = (0.34 + ag * 0.36) * sOp;
+      stalkerRig.footMistMat.opacity = 0.62 * sOp;
+      stalkerRig.outerMistMat.opacity = (0.24 + ag * 0.20) * sOp;
+      stalkerRig.auraLight.intensity = (1.15 + ag * 1.05) * sOp;
+    } else {
+      stalkerRig.root.visible = false;
+      stalkerRig.auraLight.intensity = 0;
+    }
+
+    // Iron Storm-Bolt pickup prop on Waterwheel Mill bench (manual Act III only — hidden in ?demo=1)
+    boltPickupRig.group.visible = boltVisible;
+    if (boltVisible) {
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.4);
+      boltPickupRig.ironBoltMat.emissiveIntensity = 0.38 + pulse * 0.36;
+      boltPickupRig.glintMat.opacity = 0.42 + pulse * 0.38;
+      boltPickupRig.glintSprite.scale.setScalar(0.84 + pulse * 0.28);
+      boltPickupRig.glintLight.intensity = 1.25 + pulse * 0.65;
+    } else {
+      boltPickupRig.glintLight.intensity = 0;
     }
   }
 
@@ -2270,12 +2600,14 @@ export function createWorld(scene, options = {}) {
         radius: 15.0,
       });
     }
-    // Prioritize lights closest to the river channel so bridge/waterwheel reflections always sparkle
-    const sortedWindows = [...shared.windowLights].sort((a, b) => {
-      const da = Math.abs(a.worldPos.x - riverCenterX(a.worldPos.z));
-      const db = Math.abs(b.worldPos.x - riverCenterX(b.worldPos.z));
-      return da - db;
-    });
+    // Prioritize active lit windows closest to the river channel (drops dark Cottage 1 / snuffed House 4!)
+    const sortedWindows = shared.windowLights
+      .filter((wl) => wl.light.intensity > 0.05)
+      .sort((a, b) => {
+        const da = Math.abs(a.worldPos.x - riverCenterX(a.worldPos.z));
+        const db = Math.abs(b.worldPos.x - riverCenterX(b.worldPos.z));
+        return da - db;
+      });
     for (let i = 0; i < sortedWindows.length && lights.length < 7; i++) {
       const wl = sortedWindows[i];
       lights.push({

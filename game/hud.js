@@ -81,7 +81,7 @@ class ChladniResonator {
     }
   }
 
-  step(dt, telemetry, isWhisper) {
+  step(dt, telemetry, isWhisper, stalkerStatic = 0) {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 1 / 60, 0.001, 0.05);
     this.phaseTime += safeDt;
 
@@ -108,13 +108,18 @@ class ChladniResonator {
       targetM = targetN + (targetN > 3.4 ? -0.95 : 0.95);
     }
 
+    const staticStir = clamp(stalkerStatic || 0, 0, 1);
     const modeAlpha = 1 - Math.exp(-safeDt * 12.0);
     const envAlpha = 1 - Math.exp(-safeDt * 18.0);
     this.n = lerp(this.n, targetN, modeAlpha);
     this.m = lerp(this.m, targetM, modeAlpha);
-    this.energy = lerp(this.energy, rawEnergy, envAlpha);
+    this.energy = lerp(this.energy, Math.max(rawEnergy, staticStir * 0.24), envAlpha);
     this.voiced = lerp(this.voiced, rawVoiced, envAlpha);
-    this.whisperMix = lerp(this.whisperMix, isWhisper ? 1 : 0, 1 - Math.exp(-safeDt * 10.0));
+    this.whisperMix = lerp(
+      this.whisperMix,
+      isWhisper ? 1 : staticStir * 0.42,
+      1 - Math.exp(-safeDt * 10.0)
+    );
 
     const targetAngle = 0.14 + (f3Norm - 0.5) * 0.55 + Math.sin(this.phaseTime * 0.7) * 0.06;
     this.angle = lerp(this.angle, targetAngle, 1 - Math.exp(-safeDt * 5.0));
@@ -133,8 +138,8 @@ class ChladniResonator {
       ? (0.16 + 0.52 * voiced) * (0.35 + 0.95 * energy)
       : 0.0;
     const jitterScale = active
-      ? (0.045 + (1 - voiced) * 0.095) * energy
-      : 0.005;
+      ? (0.045 + (1 - voiced) * 0.095) * energy + staticStir * 0.045
+      : 0.005 + staticStir * 0.025;
     const relaxHome = active ? 0.015 : 0.75;
     const damping = active ? 0.62 : 0.82;
 
@@ -398,7 +403,40 @@ export function createHud(rootElement, callbacks = {}) {
   housesCount.textContent = '0 / 3';
 
   housesGroup.append(housesLabel, housesCount);
-  readoutLine.append(timeEl, sepEl, housesGroup);
+
+  // Manual-only tabular oil meter (hidden when oilPercent is null, keeping ?demo=1 untouched)
+  const oilGroup = document.createElement('span');
+  oilGroup.className = 'hud-oil-group';
+
+  const oilSep = document.createElement('span');
+  oilSep.className = 'hud-sep';
+  oilSep.textContent = '\u00B7';
+
+  const oilLabel = document.createElement('span');
+  oilLabel.className = 'hud-oil-label';
+  oilLabel.textContent = 'OIL';
+
+  const oilValue = document.createElement('span');
+  oilValue.className = 'hud-oil-value';
+  oilValue.textContent = '100%';
+
+  oilGroup.append(oilSep, oilLabel, oilValue);
+
+  // Manual-only Iron Storm-Bolt indicator (hidden when hasBolt is false)
+  const boltGroup = document.createElement('span');
+  boltGroup.className = 'hud-bolt-group';
+
+  const boltSep = document.createElement('span');
+  boltSep.className = 'hud-sep';
+  boltSep.textContent = '\u00B7';
+
+  const boltTag = document.createElement('span');
+  boltTag.className = 'hud-bolt-tag';
+  boltTag.textContent = 'IRON BOLT';
+
+  boltGroup.append(boltSep, boltTag);
+
+  readoutLine.append(timeEl, sepEl, housesGroup, oilGroup, boltGroup);
 
   const objectiveEl = document.createElement('div');
   objectiveEl.className = 'hud-objective';
@@ -448,7 +486,10 @@ export function createHud(rootElement, callbacks = {}) {
   captionInner.append(chladniWrap, subtitleTextEl);
   captionStage.appendChild(captionInner);
 
-  // 5. Finale dark rain-vignette fade overlay
+  // 5. Stalker proximity creeping vignette + Finale dark rain-vignette fade overlay
+  const stalkerVignette = document.createElement('div');
+  stalkerVignette.className = 'hud-stalker-vignette';
+
   const fadeOverlay = document.createElement('div');
   fadeOverlay.className = 'hud-fade-overlay';
 
@@ -527,6 +568,7 @@ export function createHud(rootElement, callbacks = {}) {
     compassWrap,
     interactEl,
     captionStage,
+    stalkerVignette,
     fadeOverlay,
     startOverlay,
     endingOverlay
@@ -538,6 +580,9 @@ export function createHud(rootElement, callbacks = {}) {
   let lastTimeLabel = '03:14 AM';
   let lastHousesKey = '0/3';
   let lastTwist = false;
+  let lastOilKey = 'null';
+  let lastHasBolt = false;
+  let lastControlsText = null;
   let lastObjectiveText = null;
   let objectiveOpacity = 0;
   let lastSubtitleKey = '';
@@ -551,6 +596,7 @@ export function createHud(rootElement, callbacks = {}) {
   let startOverlayOpacity = 0;
   let startOverlayInitialized = false;
   let lastEndingKey = '';
+  let smoothedStalkerVignette = 0;
 
   function buildWordSpans(subtitle) {
     subtitleTextEl.innerHTML = '';
@@ -602,6 +648,13 @@ export function createHud(rootElement, callbacks = {}) {
     chladni.reset();
     lastSubtitleKey = '';
     lastActiveWordIndex = -2;
+    lastOilKey = 'null';
+    oilGroup.classList.toggle('is-visible', false);
+    oilGroup.classList.toggle('is-low', false);
+    oilGroup.classList.toggle('is-critical', false);
+    lastHasBolt = false;
+    boltGroup.classList.toggle('is-visible', false);
+    lastControlsText = null;
     lastObjectiveText = null;
     objectiveOpacity = 0;
     objectiveEl.textContent = '';
@@ -611,6 +664,8 @@ export function createHud(rootElement, callbacks = {}) {
     wordSpans = [];
     subtitleTextEl.innerHTML = '';
     captionStage.style.opacity = '0';
+    stalkerVignette.style.opacity = '0';
+    smoothedStalkerVignette = 0;
     fadeOverlay.style.opacity = '0';
     interactEl.style.opacity = '0';
     promptOpacity = 0;
@@ -622,6 +677,7 @@ export function createHud(rootElement, callbacks = {}) {
     endingOverlay.style.opacity = '0';
     endingOverlay.classList.toggle('is-interactive', false);
     endingOverlay.classList.toggle('is-answered', false);
+    endingOverlay.classList.toggle('is-sealed', false);
     yawInitialized = false;
   }
 
@@ -668,6 +724,29 @@ export function createHud(rootElement, callbacks = {}) {
       housesCount.style.opacity = '';
     }
 
+    // 1a. Manual-only tabular Oil % & Iron Bolt badges (strictly hidden in ?demo=1)
+    const oilVal = Number.isFinite(hudState.oilPercent) ? clamp(Math.round(hudState.oilPercent), 0, 100) : null;
+    const oilKey = oilVal === null ? 'null' : String(oilVal);
+    if (oilKey !== lastOilKey) {
+      if (oilVal === null) {
+        oilGroup.classList.toggle('is-visible', false);
+        oilGroup.classList.toggle('is-low', false);
+        oilGroup.classList.toggle('is-critical', false);
+      } else {
+        oilValue.textContent = `${oilVal}%`;
+        oilGroup.classList.toggle('is-visible', true);
+        oilGroup.classList.toggle('is-low', oilVal < 30 && oilVal > 10);
+        oilGroup.classList.toggle('is-critical', oilVal <= 10);
+      }
+      lastOilKey = oilKey;
+    }
+
+    const hasBolt = Boolean(hudState.hasBolt);
+    if (hasBolt !== lastHasBolt) {
+      boltGroup.classList.toggle('is-visible', hasBolt);
+      lastHasBolt = hasBolt;
+    }
+
     // 1b. Subtle diegetic objective line (manual mode only; null in ?demo=1 so layout stays untouched)
     const objectiveText = hudState.objectiveText || null;
     if (objectiveText) {
@@ -688,7 +767,21 @@ export function createHud(rootElement, callbacks = {}) {
       }
     }
 
-    // 2. Subtle fade-out controls hint
+    // 2. Subtle fade-out controls hint (optional override via controlsHintText)
+    const customControls = typeof hudState.controlsHintText === 'string' ? hudState.controlsHintText : null;
+    if (customControls !== lastControlsText) {
+      if (customControls) {
+        controlsEl.textContent = customControls;
+      } else {
+        controlsEl.innerHTML =
+          '<span class="hud-key">[WASD]</span> Move' +
+          '<span class="hud-ctrl-sep">\u00B7</span>' +
+          '<span class="hud-key">[F]</span> Lantern' +
+          '<span class="hud-ctrl-sep">\u00B7</span>' +
+          '<span class="hud-key">[E]</span> Inspect';
+      }
+      lastControlsText = customControls;
+    }
     const controlsOpacity = clamp(
       Number.isFinite(hudState.controlsOpacity) ? hudState.controlsOpacity : 1,
       0,
@@ -734,6 +827,13 @@ export function createHud(rootElement, callbacks = {}) {
     interactEl.style.transform = `translateX(-50%) translateY(${((1 - promptOpacity) * 4).toFixed(2)}px)`;
 
     // 5. Bottom-center kinetic editorial subtitles + live 56x56 Chladni disc
+    const stalkerProx = clamp(
+      Number.isFinite(hudState.stalkerProximity) ? hudState.stalkerProximity : 0,
+      0,
+      1
+    );
+    const stalkerStatic = stalkerProx > 0.2 ? clamp((stalkerProx - 0.2) / 0.8, 0, 1) : 0;
+
     const subtitle = hudState.subtitle || null;
     const subOpacity = subtitle
       ? clamp(Number.isFinite(subtitle.opacity) ? subtitle.opacity : 1, 0, 1)
@@ -758,13 +858,24 @@ export function createHud(rootElement, callbacks = {}) {
       applyWordHighlights(activeIdx, finishedLine);
 
       captionStage.style.opacity = subOpacity.toFixed(3);
-      chladni.step(safeDt, subtitle.telemetry || null, isWhisper);
+      chladni.step(safeDt, subtitle.telemetry || null, isWhisper, stalkerStatic);
       chladni.render();
     } else {
       captionStage.style.opacity = '0';
       // Gently settle grains toward resting static dust when hidden
-      chladni.step(safeDt, null, false);
+      chladni.step(safeDt, null, false, stalkerStatic);
     }
+
+    // 5b. Creeping red-slate Stalker vignette pulse when stalkerProximity > 0.2 (0 in ?demo=1)
+    const heartbeatWave = 0.78 + 0.22 * Math.sin(safeElapsed * (4.2 + stalkerStatic * 5.2));
+    const targetVig = stalkerStatic * heartbeatWave * 0.92;
+    smoothedStalkerVignette = lerp(
+      smoothedStalkerVignette,
+      targetVig,
+      1 - Math.exp(-safeDt * 8.0)
+    );
+    stalkerVignette.style.opacity =
+      smoothedStalkerVignette > 0.004 ? smoothedStalkerVignette.toFixed(3) : '0';
 
     // 6. Finale dark rain-vignette fade overlay
     const fadeVal = clamp(Number.isFinite(hudState.fadeOutBlack) ? hudState.fadeOutBlack : 0, 0, 1);
@@ -783,7 +894,7 @@ export function createHud(rootElement, callbacks = {}) {
     startOverlay.style.opacity = startOverlayOpacity.toFixed(3);
     startOverlay.classList.toggle('is-active', showStart && startOverlayOpacity > 0.1);
 
-    // 8. Manual editorial two-ending overlay
+    // 8. Manual editorial three-ending overlay
     const ending = hudState.ending || null;
     if (ending && Number.isFinite(ending.opacity) && ending.opacity > 0.005) {
       const endingKey = `${ending.id || ''}|${ending.numeral || ''}|${ending.title || ''}|${ending.epilogue || ''}`;
@@ -791,6 +902,7 @@ export function createHud(rootElement, callbacks = {}) {
         endingHeading.textContent = `${ending.numeral || ''} \u2014 ${ending.title || ''}`;
         endingEpilogue.textContent = ending.epilogue || '';
         endingOverlay.classList.toggle('is-answered', ending.id === 'answered');
+        endingOverlay.classList.toggle('is-sealed', ending.id === 'sealed');
         lastEndingKey = endingKey;
       }
       const endOp = clamp(ending.opacity, 0, 1);

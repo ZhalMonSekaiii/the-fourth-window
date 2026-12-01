@@ -1,8 +1,18 @@
 {
-  "generatedAt": "2026-12-01T09:34:39.673Z",
+  "generatedAt": "2026-12-01T10:55:43.473Z",
   "sampleRate": 48000,
   "passed": true,
   "failures": [],
+  "demoByteIdentity": {
+    "allByteIdentical": true,
+    "sha256": {
+      "intro.wav": "342AC39FBCD63ECE21D9D4B6385657AF3A53AE7E401FA1A593116E043E157A5F",
+      "warning.wav": "A9C0AE681D7DBA02C40573866D4B592D16F90149C2CA0D44F5937AE73AF7B58C",
+      "whisper.wav": "23DBD4DB1EF6392A9137CC7E9C56BB07743B4F4CBA3B21E577BBC2395C064324",
+      "dialogue_test.wav": "8B9D840040E46E5E1DB8623A230F0329C9532D74CAE4ECB41616D5C62456702A",
+      "sfx_test.wav": "734896BD24F22B31FAA3E62F397A02F28CCDE1C486C7AA05750DE9262C4FD5D3"
+    }
+  },
   "dialogue": {
     "intro": {
       "text": "Watchman. Only three houses are occupied tonight.",
@@ -236,6 +246,279 @@
         "bandOk": true,
         "wordsOk": true
       }
+    },
+    "checkFirst": {
+      "text": "Check all three occupied cottages first, Watchman.",
+      "preset": "radio",
+      "wavFile": "capture/audio_verify/checkFirst.wav",
+      "wavBytes": 361580,
+      "metrics": {
+        "sampleCount": 180768,
+        "sampleRate": 48000,
+        "durationMs": 3766,
+        "peakAmplitude": 0.7872,
+        "peakDbfs": -2.08,
+        "rmsDbfs": -14.35,
+        "activeRmsDbfs": -11.93,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1548.9,
+        "spectral": {
+          "below340HzRatio": 0.0092,
+          "speechBand340to2900HzRatio": 0.948,
+          "above2900HzRatio": 0.0427,
+          "centroidHz": 1112.5
+        }
+      },
+      "wordTiming": {
+        "wordCount": 7,
+        "monotonic": true,
+        "issues": [],
+        "words": [
+          {
+            "word": "Check",
+            "startMs": 145,
+            "endMs": 464
+          },
+          {
+            "word": "all",
+            "startMs": 504,
+            "endMs": 707
+          },
+          {
+            "word": "three",
+            "startMs": 747,
+            "endMs": 1039
+          },
+          {
+            "word": "occupied",
+            "startMs": 1079,
+            "endMs": 1766
+          },
+          {
+            "word": "cottages",
+            "startMs": 1806,
+            "endMs": 2468
+          },
+          {
+            "word": "first,",
+            "startMs": 2508,
+            "endMs": 2906
+          },
+          {
+            "word": "Watchman.",
+            "startMs": 3052,
+            "endMs": 3581
+          }
+        ],
+        "envelopeFrameCount": 226,
+        "midSampleTelemetry": {
+          "activeWordIndex": 3,
+          "energy": 0.3508079999999999,
+          "f1": 341.908,
+          "f2": 2134.866,
+          "f3": 2818.41,
+          "voiced": true
+        }
+      },
+      "checks": {
+        "durOk": true,
+        "clipOk": true,
+        "rmsOk": true,
+        "bandOk": true,
+        "wordsOk": true
+      }
+    },
+    "blackout": {
+      "text": "Watchman. Cottage one just went dark. Go back across the bridge.",
+      "preset": "radio",
+      "wavFile": "capture/audio_verify/blackout.wav",
+      "wavBytes": 477068,
+      "metrics": {
+        "sampleCount": 238512,
+        "sampleRate": 48000,
+        "durationMs": 4969,
+        "peakAmplitude": 0.778,
+        "peakDbfs": -2.18,
+        "rmsDbfs": -14.78,
+        "activeRmsDbfs": -11.93,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1568.5,
+        "spectral": {
+          "below340HzRatio": 0.011,
+          "speechBand340to2900HzRatio": 0.9498,
+          "above2900HzRatio": 0.0392,
+          "centroidHz": 1074
+        }
+      },
+      "wordTiming": {
+        "wordCount": 11,
+        "monotonic": true,
+        "issues": [],
+        "words": [
+          {
+            "word": "Watchman.",
+            "startMs": 145,
+            "endMs": 674
+          },
+          {
+            "word": "Cottage",
+            "startMs": 933,
+            "endMs": 1446
+          },
+          {
+            "word": "one",
+            "startMs": 1486,
+            "endMs": 1708
+          },
+          {
+            "word": "just",
+            "startMs": 1748,
+            "endMs": 2115
+          },
+          {
+            "word": "went",
+            "startMs": 2155,
+            "endMs": 2481
+          },
+          {
+            "word": "dark.",
+            "startMs": 2521,
+            "endMs": 2895
+          },
+          {
+            "word": "Go",
+            "startMs": 3154,
+            "endMs": 3401
+          },
+          {
+            "word": "back",
+            "startMs": 3441,
+            "endMs": 3722
+          },
+          {
+            "word": "across",
+            "startMs": 3762,
+            "endMs": 4243
+          },
+          {
+            "word": "the",
+            "startMs": 4283,
+            "endMs": 4405
+          },
+          {
+            "word": "bridge.",
+            "startMs": 4445,
+            "endMs": 4784
+          }
+        ],
+        "envelopeFrameCount": 299,
+        "midSampleTelemetry": {
+          "activeWordIndex": 4,
+          "energy": 0.5057890000000012,
+          "f1": 496.45400000000063,
+          "f2": 1559.966000000003,
+          "f3": 2474.573000000001,
+          "voiced": true
+        }
+      },
+      "checks": {
+        "durOk": true,
+        "clipOk": true,
+        "rmsOk": true,
+        "bandOk": true,
+        "wordsOk": true
+      }
+    },
+    "flee": {
+      "text": "Watchman. Why is your lantern still on the porch?",
+      "preset": "radio",
+      "wavFile": "capture/audio_verify/flee.wav",
+      "wavBytes": 356204,
+      "metrics": {
+        "sampleCount": 178080,
+        "sampleRate": 48000,
+        "durationMs": 3710,
+        "peakAmplitude": 0.775,
+        "peakDbfs": -2.21,
+        "rmsDbfs": -14.3,
+        "activeRmsDbfs": -11.93,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1355,
+        "spectral": {
+          "below340HzRatio": 0.0124,
+          "speechBand340to2900HzRatio": 0.9537,
+          "above2900HzRatio": 0.0339,
+          "centroidHz": 997.1
+        }
+      },
+      "wordTiming": {
+        "wordCount": 9,
+        "monotonic": true,
+        "issues": [],
+        "words": [
+          {
+            "word": "Watchman.",
+            "startMs": 145,
+            "endMs": 674
+          },
+          {
+            "word": "Why",
+            "startMs": 933,
+            "endMs": 1192
+          },
+          {
+            "word": "is",
+            "startMs": 1232,
+            "endMs": 1381
+          },
+          {
+            "word": "your",
+            "startMs": 1421,
+            "endMs": 1696
+          },
+          {
+            "word": "lantern",
+            "startMs": 1736,
+            "endMs": 2252
+          },
+          {
+            "word": "still",
+            "startMs": 2292,
+            "endMs": 2655
+          },
+          {
+            "word": "on",
+            "startMs": 2695,
+            "endMs": 2893
+          },
+          {
+            "word": "the",
+            "startMs": 2933,
+            "endMs": 3055
+          },
+          {
+            "word": "porch?",
+            "startMs": 3095,
+            "endMs": 3525
+          }
+        ],
+        "envelopeFrameCount": 223,
+        "midSampleTelemetry": {
+          "activeWordIndex": 3,
+          "energy": 0.5519,
+          "f1": 410,
+          "f2": 1260,
+          "f3": 1620,
+          "voiced": true
+        }
+      },
+      "checks": {
+        "durOk": true,
+        "clipOk": true,
+        "rmsOk": true,
+        "bandOk": true,
+        "wordsOk": true
+      }
     }
   },
   "dialogueTestConcat": {
@@ -256,6 +539,27 @@
         "speechBand340to2900HzRatio": 0.9279,
         "above2900HzRatio": 0.047,
         "centroidHz": 1073.2
+      }
+    }
+  },
+  "manualVoiceShowcase": {
+    "wavFile": "capture/audio_verify/manual_voice_test.wav",
+    "wavBytes": 1309964,
+    "metrics": {
+      "sampleCount": 654960,
+      "sampleRate": 48000,
+      "durationMs": 13645,
+      "peakAmplitude": 0.7872,
+      "peakDbfs": -2.08,
+      "rmsDbfs": -14.9,
+      "activeRmsDbfs": -11.92,
+      "clippedSamples": 0,
+      "zeroCrossingRateHz": 1367.1,
+      "spectral": {
+        "below340HzRatio": 0.0109,
+        "speechBand340to2900HzRatio": 0.9509,
+        "above2900HzRatio": 0.0382,
+        "centroidHz": 1060.8
       }
     }
   },
@@ -299,6 +603,27 @@
         "speechBand340to2900HzRatio": 0.4368,
         "above2900HzRatio": 0.1581,
         "centroidHz": 1415
+      }
+    }
+  },
+  "manualSfxShowcase": {
+    "wavFile": "capture/audio_verify/manual_sfx_test.wav",
+    "wavBytes": 1017644,
+    "metrics": {
+      "sampleCount": 508800,
+      "sampleRate": 48000,
+      "durationMs": 10600,
+      "peakAmplitude": 0.765,
+      "peakDbfs": -2.33,
+      "rmsDbfs": -20.73,
+      "activeRmsDbfs": -14.57,
+      "clippedSamples": 0,
+      "zeroCrossingRateHz": 720.2,
+      "spectral": {
+        "below340HzRatio": 0.8983,
+        "speechBand340to2900HzRatio": 0.0831,
+        "above2900HzRatio": 0.0186,
+        "centroidHz": 281.8
       }
     }
   },
@@ -659,6 +984,106 @@
           "speechBand340to2900HzRatio": 0.5357,
           "above2900HzRatio": 0.4247,
           "centroidHz": 3206.3
+        }
+      },
+      "ok": true
+    },
+    "doorKnock": {
+      "metrics": {
+        "sampleCount": 68160,
+        "sampleRate": 48000,
+        "durationMs": 1420,
+        "peakAmplitude": 0.812,
+        "peakDbfs": -1.81,
+        "rmsDbfs": -20.7,
+        "activeRmsDbfs": -14.18,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 180.3,
+        "spectral": {
+          "below340HzRatio": 0.9596,
+          "speechBand340to2900HzRatio": 0.0404,
+          "above2900HzRatio": 0,
+          "centroidHz": 162.2
+        }
+      },
+      "ok": true
+    },
+    "doorSlam": {
+      "metrics": {
+        "sampleCount": 79200,
+        "sampleRate": 48000,
+        "durationMs": 1650,
+        "peakAmplitude": 0.8506,
+        "peakDbfs": -1.41,
+        "rmsDbfs": -22.8,
+        "activeRmsDbfs": -15.46,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1117.6,
+        "spectral": {
+          "below340HzRatio": 0.835,
+          "speechBand340to2900HzRatio": 0.1412,
+          "above2900HzRatio": 0.0238,
+          "centroidHz": 374.9
+        }
+      },
+      "ok": true
+    },
+    "heartbeat": {
+      "metrics": {
+        "sampleCount": 27840,
+        "sampleRate": 48000,
+        "durationMs": 580,
+        "peakAmplitude": 0.812,
+        "peakDbfs": -1.81,
+        "rmsDbfs": -15.92,
+        "activeRmsDbfs": -12.01,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 32.8,
+        "spectral": {
+          "below340HzRatio": 0.9999,
+          "speechBand340to2900HzRatio": 0.0001,
+          "above2900HzRatio": 0,
+          "centroidHz": 68.7
+        }
+      },
+      "ok": true
+    },
+    "oilRefill": {
+      "metrics": {
+        "sampleCount": 56640,
+        "sampleRate": 48000,
+        "durationMs": 1180,
+        "peakAmplitude": 0.7346,
+        "peakDbfs": -2.68,
+        "rmsDbfs": -21.82,
+        "activeRmsDbfs": -18.74,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 2439,
+        "spectral": {
+          "below340HzRatio": 0.009,
+          "speechBand340to2900HzRatio": 0.819,
+          "above2900HzRatio": 0.172,
+          "centroidHz": 2048
+        }
+      },
+      "ok": true
+    },
+    "stalkerLunge": {
+      "metrics": {
+        "sampleCount": 72960,
+        "sampleRate": 48000,
+        "durationMs": 1520,
+        "peakAmplitude": 0.8506,
+        "peakDbfs": -1.41,
+        "rmsDbfs": -17.04,
+        "activeRmsDbfs": -11.65,
+        "clippedSamples": 0,
+        "zeroCrossingRateHz": 1577.6,
+        "spectral": {
+          "below340HzRatio": 0.9274,
+          "speechBand340to2900HzRatio": 0.0514,
+          "above2900HzRatio": 0.0212,
+          "centroidHz": 239.8
         }
       },
       "ok": true

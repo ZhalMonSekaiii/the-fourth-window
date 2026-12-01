@@ -24,6 +24,21 @@ export const DIALOGUE_LINES = Object.freeze({
     preset: 'whisper',
     text: 'Come inside.',
   }),
+  checkFirst: Object.freeze({
+    id: 'checkFirst',
+    preset: 'radio',
+    text: 'Check all three occupied cottages first, Watchman.',
+  }),
+  blackout: Object.freeze({
+    id: 'blackout',
+    preset: 'radio',
+    text: 'Watchman. Cottage one just went dark. Go back across the bridge.',
+  }),
+  flee: Object.freeze({
+    id: 'flee',
+    preset: 'radio',
+    text: 'Watchman. Why is your lantern still on the porch?',
+  }),
 });
 
 // ---------------------------------------------------------------------------
@@ -129,6 +144,27 @@ const PRONUNCIATION_DICT = Object.freeze({
   mist: ['M', 'IH1', 'S', 'T'],
   shadow: ['SH', 'AE1', 'D', 'OW0'],
   voice: ['V', 'OY1', 'S'],
+  // Manual patrol radio lines (checkFirst, blackout, flee)
+  check: ['CH', 'EH1', 'K'],
+  all: ['AO1', 'L'],
+  cottage: ['K', 'AA1', 'T', 'IH0', 'JH'],
+  cottages: ['K', 'AA1', 'T', 'IH0', 'JH', 'IH0', 'Z'],
+  first: ['F', 'ER1', 'S', 'T'],
+  just: ['JH', 'AH1', 'S', 'T'],
+  went: ['W', 'EH1', 'N', 'T'],
+  go: ['G', 'OW1'],
+  back: ['B', 'AE1', 'K'],
+  across: ['AH0', 'K', 'R', 'AO1', 'S'],
+  why: ['W', 'AY1'],
+  still: ['S', 'T', 'IH1', 'L'],
+  porch: ['P', 'AO1', 'R', 'CH'],
+  bolt: ['B', 'OW1', 'L', 'T'],
+  iron: ['AY1', 'ER0', 'N'],
+  storm: ['S', 'T', 'AO1', 'R', 'M'],
+  sealed: ['S', 'IY1', 'L', 'D'],
+  hollow: ['HH', 'AA1', 'L', 'OW0'],
+  mill: ['M', 'IH1', 'L'],
+  bench: ['B', 'EH1', 'N', 'CH'],
   windowpane: ['W', 'IH1', 'N', 'D', 'OW0', 'P', 'EY2', 'N'],
 });
 

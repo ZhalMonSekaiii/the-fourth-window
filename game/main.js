@@ -159,12 +159,18 @@ let footstepVariant = 0;
 let lastStoryState = null;
 let cameraOverride = null;
 let manualInspectQueued = false;
+let manualSealQueued = false;
+let activeKnockback = null;
 
 const keys = new Set();
 
 function isEndingLocked() {
   if (isDemoMode || !lastStoryState) return false;
-  return Boolean(lastStoryState.ending) || (lastStoryState.silhouetteAdvance || 0) > 0.01;
+  return (
+    Boolean(lastStoryState.ending) ||
+    (lastStoryState.silhouetteAdvance || 0) > 0.01 ||
+    Boolean(lastStoryState.sealingActive)
+  );
 }
 
 function resetGame() {
@@ -172,6 +178,8 @@ function resetGame() {
   footstepAccum = 0;
   footstepVariant = 0;
   manualInspectQueued = false;
+  manualSealQueued = false;
+  activeKnockback = null;
   cameraOverride = null;
   lastStoryState = null;
   keys.clear();
@@ -191,6 +199,7 @@ function resetGame() {
 
   watchman.setLanternEquipped(true);
   watchman.setLanternDying(0);
+  watchman.setLanternOil(1.0);
   watchman.setPose(playerState);
 
   demoDirector.reset();
@@ -228,7 +237,7 @@ window.addEventListener('keydown', (e) => {
 
   if (isEndingLocked()) return;
 
-  // Do NOT swallow WASD / F / E on the first keypress so eager players and automated tests act immediately
+  // Do NOT swallow WASD / F / E / Q on the first keypress so players and automated tests act immediately
   keys.add(code);
 
   if (code === 'KeyF' && !e.repeat) {
@@ -237,6 +246,9 @@ window.addEventListener('keydown', (e) => {
   }
   if (code === 'KeyE' && !e.repeat) {
     manualInspectQueued = true;
+  }
+  if (code === 'KeyQ' && !e.repeat) {
+    manualSealQueued = true;
   }
 });
 
@@ -258,12 +270,68 @@ function applyCamera(target, frustum = currentFrustumSize) {
   camera.lookAt(target);
 }
 
+function stepWalkableToward(targetX, targetZ, maxDist, mistBlocked) {
+  const canStep = (nx, nz) => isWalkable(nx, nz) && (!mistBlocked || nx <= 17.4);
+  const dx = targetX - playerState.x;
+  const dz = targetZ - playerState.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 1e-4) return false;
+
+  const moveDist = Math.min(dist, maxDist);
+  const subSteps = Math.max(1, Math.ceil(moveDist / 0.18));
+  const stepX = (dx / dist) * (moveDist / subSteps);
+  const stepZ = (dz / dist) * (moveDist / subSteps);
+
+  let movedAny = false;
+  for (let i = 0; i < subSteps; i++) {
+    if (canStep(playerState.x + stepX, playerState.z + stepZ)) {
+      playerState.x += stepX;
+      playerState.z += stepZ;
+      movedAny = true;
+    } else if (canStep(playerState.x + stepX, playerState.z)) {
+      playerState.x += stepX;
+      movedAny = true;
+    } else if (canStep(playerState.x, playerState.z + stepZ)) {
+      playerState.z += stepZ;
+      movedAny = true;
+    } else {
+      break;
+    }
+  }
+  return movedAny;
+}
+
 function updateManualMovement(dt) {
   if (!manualStarted || isEndingLocked()) {
     playerState.speed = 0;
     playerState.y = getGroundHeight(playerState.x, playerState.z);
     return;
   }
+
+  const mistBlocked = Boolean(lastStoryState && lastStoryState.mistGateBlocked);
+
+  // Smooth walkable pushback if the Hollow Stalker caught the watchman's lit lantern
+  if (activeKnockback) {
+    activeKnockback.remainingSec -= dt;
+    const pushed = stepWalkableToward(
+      activeKnockback.x,
+      activeKnockback.z,
+      9.2 * dt,
+      mistBlocked
+    );
+    const remDist = Math.hypot(
+      activeKnockback.x - playerState.x,
+      activeKnockback.z - playerState.z
+    );
+    playerState.speed = pushed ? 4.2 : 0;
+    playerState.y = getGroundHeight(playerState.x, playerState.z);
+    if (activeKnockback.remainingSec <= 0 || remDist < 0.12 || !pushed) {
+      activeKnockback = null;
+    }
+    return;
+  }
+
+  const canStep = (nx, nz) => isWalkable(nx, nz) && (!mistBlocked || nx <= 17.4);
 
   let inForward = 0;
   let inRight = 0;
@@ -283,14 +351,14 @@ function updateManualMovement(dt) {
     const stepZ = moveVec.z * walkSpeed * dt;
 
     let moved = false;
-    if (isWalkable(playerState.x + stepX, playerState.z + stepZ)) {
+    if (canStep(playerState.x + stepX, playerState.z + stepZ)) {
       playerState.x += stepX;
       playerState.z += stepZ;
       moved = true;
-    } else if (isWalkable(playerState.x + stepX, playerState.z)) {
+    } else if (canStep(playerState.x + stepX, playerState.z)) {
       playerState.x += stepX;
       moved = true;
-    } else if (isWalkable(playerState.x, playerState.z + stepZ)) {
+    } else if (canStep(playerState.x, playerState.z + stepZ)) {
       playerState.z += stepZ;
       moved = true;
     }
@@ -314,7 +382,9 @@ function stepSimulation(dt, renderFrame = true) {
 
   let demoFrame = null;
   let inspectNow = manualInspectQueued;
+  let sealNow = manualSealQueued;
   manualInspectQueued = false;
+  manualSealQueued = false;
 
   if (isDemoMode) {
     demoFrame = demoDirector.update(simTime);
@@ -329,20 +399,36 @@ function stepSimulation(dt, renderFrame = true) {
       watchman.setLanternEquipped(playerState.lanternEquipped);
     }
     inspectNow = Boolean(demoFrame.inspectPressed);
+    sealNow = false;
   } else {
     updateManualMovement(clampedDt);
   }
 
-  // Advance 5-act story state machine & deterministic audio timeline
+  // Advance story state machine & deterministic audio timeline
   const storyState = story.update(clampedDt, simTime, {
     playerPos: { x: playerState.x, y: playerState.y, z: playerState.z },
     lanternEquipped: playerState.lanternEquipped,
     inspectPressed: inspectNow,
+    sealPressed: sealNow,
     isDemo: isDemoMode,
     demoPhase: demoFrame ? demoFrame.demoPhase : null,
     started: manualStarted,
   });
   lastStoryState = storyState;
+
+  // Queue smooth walkable knockback if the Stalker caught the player's lit lantern in manual mode
+  if (
+    !isDemoMode &&
+    storyState.knockbackTarget &&
+    Number.isFinite(storyState.knockbackTarget.x) &&
+    Number.isFinite(storyState.knockbackTarget.z)
+  ) {
+    activeKnockback = {
+      x: storyState.knockbackTarget.x,
+      z: storyState.knockbackTarget.z,
+      remainingSec: 0.38,
+    };
+  }
 
   // Surface-aware footsteps synced to walk speed
   if (playerState.speed > 0.35) {
@@ -358,13 +444,14 @@ function stepSimulation(dt, renderFrame = true) {
     footstepAccum = Math.min(footstepAccum, 0.55);
   }
 
-  // Update watchman pose, lantern stow/equip blend, and finale lantern dying sputter
+  // Update watchman pose, lantern oil dimming, stow/equip blend, and finale lantern sputter
+  watchman.setLanternOil(isDemoMode ? 1.0 : (storyState.lanternOil ?? 1.0));
   watchman.setLanternDying(storyState.lanternDying || 0);
   watchman.setPose(playerState);
   watchman.update(clampedDt, simTime);
   const lanternState = watchman.getLanternState();
 
-  // Ambient SFX mix dynamically tracks river/waterwheel proximity, lantern flame & House #4 tension
+  // Ambient SFX mix dynamically tracks river/waterwheel proximity, lantern flame & tension
   const distWheel = Math.hypot(
     playerState.x - WORLD_WAYPOINTS.waterwheel.x,
     playerState.z - WORLD_WAYPOINTS.waterwheel.z
@@ -374,16 +461,21 @@ function stepSimulation(dt, renderFrame = true) {
     rain: 0.42,
     lantern: lanternState.blend * 0.28,
     waterwheel: wheelMix,
-    tension: (storyState.tension || 0) * 0.52,
+    tension: Math.max(storyState.tension || 0, (storyState.stalkerProximity || 0) * 0.85) * 0.52,
   });
 
-  // Update 3D world: waterwheel, mist parting, campfire, cottage windows, House #4 door & advancing silhouette
+  // Update 3D world: blackout, mist gate block/parting, Hollow Stalker, Iron Bolt, House #4 door & silhouette
   world.update(clampedDt, simTime, {
     house4DoorOpen: storyState.house4DoorOpen,
     lightningFlash: storyState.lightningFlash,
     mistParting: storyState.mistParting,
     silhouetteAdvance: storyState.silhouetteAdvance || 0,
     twistActive: storyState.twistActive,
+    cottage1Lit: isDemoMode ? 1.0 : (storyState.cottage1Lit ?? 1.0),
+    house4Lit: isDemoMode ? 1.0 : (storyState.house4Lit ?? 1.0),
+    mistGateBlocked: isDemoMode ? false : Boolean(storyState.mistGateBlocked),
+    stalker: isDemoMode ? null : (storyState.stalker || null),
+    boltVisible: isDemoMode ? false : Boolean(storyState.boltVisible),
   });
 
   // Camera framing: identical in ?demo=1; in manual mode eases zoom back out if player flees west for Ending II
@@ -440,7 +532,7 @@ function stepSimulation(dt, renderFrame = true) {
     camera,
   });
 
-  // Update minimal diegetic HUD, compass, kinetic editorial subtitles, Chladni canvas & manual start/objective/endings
+  // Update minimal diegetic HUD, compass, kinetic editorial subtitles, Chladni canvas & 4-act manual UI
   hud.update(clampedDt, simTime, {
     timeLabel: storyState.timeLabel,
     housesLit: storyState.housesLit,
@@ -454,6 +546,10 @@ function stepSimulation(dt, renderFrame = true) {
     showStartOverlay: Boolean(storyState.showStartOverlay),
     objectiveText: storyState.objectiveText ?? null,
     ending: storyState.ending ?? null,
+    oilPercent: isDemoMode ? null : (storyState.oilPercent ?? null),
+    hasBolt: isDemoMode ? false : Boolean(storyState.hasBolt),
+    stalkerProximity: isDemoMode ? 0 : (storyState.stalkerProximity ?? 0),
+    controlsHintText: isDemoMode ? null : (storyState.controlsHintText ?? null),
   });
 
   if (renderFrame) {
@@ -506,6 +602,7 @@ window.__exportFullDemoTimeline = (dt = 1 / 60) => {
       playerPos: { x: df.x, y, z: df.z },
       lanternEquipped: df.lanternCommand,
       inspectPressed: Boolean(df.inspectPressed),
+      sealPressed: false,
       isDemo: true,
       demoPhase: df.demoPhase,
       started: true,
@@ -534,6 +631,7 @@ window.__setPlayerPos = (x, z, yaw = playerState.yaw) => {
   playerState.z = z;
   playerState.y = getGroundHeight(x, z);
   playerState.yaw = yaw;
+  activeKnockback = null;
   cameraOverride = null;
   cameraTarget.set(x + 0.95, playerState.y + 0.45, z - 0.70);
   const prevSuppress = suppressLiveAudio;
@@ -565,13 +663,31 @@ window.__getGameState = () => ({
   story: lastStoryState
     ? {
         act: lastStoryState.act,
+        timeLabel: lastStoryState.timeLabel,
         housesLit: lastStoryState.housesLit,
         twistActive: lastStoryState.twistActive,
         mistParting: lastStoryState.mistParting,
+        mistGateBlocked: Boolean(lastStoryState.mistGateBlocked),
+        cottage1Lit: lastStoryState.cottage1Lit ?? 1,
+        house4Lit: lastStoryState.house4Lit ?? 1,
         house4DoorOpen: lastStoryState.house4DoorOpen,
         lightningFlash: lastStoryState.lightningFlash,
         cameraZoom: lastStoryState.cameraZoom,
         lanternDying: lastStoryState.lanternDying,
+        lanternOil: lastStoryState.lanternOil ?? 1,
+        oilPercent: lastStoryState.oilPercent ?? null,
+        boltVisible: Boolean(lastStoryState.boltVisible),
+        hasBolt: Boolean(lastStoryState.hasBolt),
+        stalkerProximity: lastStoryState.stalkerProximity ?? 0,
+        stalker: lastStoryState.stalker
+          ? {
+              visible: Boolean(lastStoryState.stalker.visible),
+              x: lastStoryState.stalker.x,
+              z: lastStoryState.stalker.z,
+              opacity: lastStoryState.stalker.opacity,
+              agitation: lastStoryState.stalker.agitation,
+            }
+          : null,
         silhouetteAdvance: lastStoryState.silhouetteAdvance || 0,
         showStartOverlay: Boolean(lastStoryState.showStartOverlay),
         objectiveText: lastStoryState.objectiveText ?? null,
