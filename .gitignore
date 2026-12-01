@@ -2,3 +2,10 @@ __pycache__/
 *.pyc
 node_modules/
 out/
+transcripts*.tar.gz
+video/assets/
+video/audio_stems/
+video/raw_frames/
+video/master_audio.wav
+video/*.mp4
+capture/video_verify/*.json
