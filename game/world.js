@@ -2100,12 +2100,16 @@ export function createWorld(scene, options = {}) {
 
   const warmAmberColor = new THREE.Color(0xff9632);
   const house4CrimsonColor = new THREE.Color(0xff5e2e);
+  const eerieWarmBackColor = new THREE.Color(0xdc7636);
+  const icyFlashBackColor = new THREE.Color(0xc2e2ff);
+  const backGlowCol = new THREE.Color();
   const tmpColor = new THREE.Color();
 
   function update(dt, elapsed, state = {}) {
     const house4DoorOpen = clamp(state.house4DoorOpen || 0, 0, 1);
     const lightningFlash = clamp(state.lightningFlash || 0, 0, 1);
     const mistParting = clamp(state.mistParting || 0, 0, 1);
+    const silhouetteAdvance = clamp(state.silhouetteAdvance || 0, 0, 1);
     const twistActive = Boolean(state.twistActive);
 
     // Turning waterwheel & animated spray droplets
@@ -2223,9 +2227,7 @@ export function createWorld(scene, options = {}) {
       house4Rig.doorPivot.rotation.y = easedDoor * 1.28;
 
       // Eerie amber-to-icy-lightning backlit doorway interior behind the pitch-dark silhouette
-      const eerieWarm = new THREE.Color(0xdc7636);
-      const icyFlash = new THREE.Color(0xc2e2ff);
-      const backGlowCol = eerieWarm.clone().lerp(icyFlash, clamp(lightningFlash * 1.35, 0, 1));
+      backGlowCol.copy(eerieWarmBackColor).lerp(icyFlashBackColor, clamp(lightningFlash * 1.35, 0, 1));
 
       const backEmissive = easedDoor * (0.68 + lightningFlash * 2.15);
       house4Rig.interiorBackdropMat.emissive.copy(backGlowCol);
@@ -2237,9 +2239,19 @@ export function createWorld(scene, options = {}) {
       house4Rig.interiorFlashLight.intensity = lightningFlash * 14.0 * (0.2 + 0.8 * easedDoor);
       house4Rig.interiorSeepLight.intensity = easedDoor * 2.4 + lightningFlash * 1.8;
 
-      // Subtle cold pinpoint eye reflection only once door opens wide
+      // Ending I ('answered'): silhouette glides smoothly out through the open doorway toward the porch
+      const easedAdv = silhouetteAdvance * silhouetteAdvance * (3 - 2 * silhouetteAdvance);
+      house4Rig.silhouetteGroup.position.set(
+        0.10 - easedAdv * 0.08,
+        0.22 - easedAdv * 0.02,
+        1.32 + easedAdv * 1.33
+      );
+      house4Rig.silhouetteGroup.scale.setScalar(1.0 + easedAdv * 0.12);
+      house4Rig.silhouetteGroup.rotation.x = easedAdv * 0.08;
+
+      // Subtle cold pinpoint eye reflection once door opens wide (intensifies when advancing)
       const eyeVis = smoothstep(0.45, 0.88, easedDoor) * (0.45 + 0.55 * lightningFlash);
-      house4Rig.eyeMat.opacity = eyeVis;
+      house4Rig.eyeMat.opacity = Math.max(eyeVis, easedAdv * 0.96);
     }
   }
 

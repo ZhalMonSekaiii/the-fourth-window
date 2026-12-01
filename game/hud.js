@@ -358,16 +358,20 @@ function buildCompassSvg() {
 /**
  * Create the minimal diegetic HUD mounted inside #hud-root.
  * @param {HTMLElement} rootElement
+ * @param {{ onStart?: () => void, onRestart?: () => void }} [callbacks]
  */
-export function createHud(rootElement) {
+export function createHud(rootElement, callbacks = {}) {
   const root = rootElement || document.getElementById('hud-root');
   if (!root) {
     throw new Error('createHud requires a valid rootElement (#hud-root)');
   }
 
+  let onStartCb = typeof callbacks.onStart === 'function' ? callbacks.onStart : null;
+  let onRestartCb = typeof callbacks.onRestart === 'function' ? callbacks.onRestart : null;
+
   root.innerHTML = '';
 
-  // 1. Top-left minimal watchman readout + subtle fade-out controls hint
+  // 1. Top-left minimal watchman readout + subtle diegetic objective + fade-out controls hint
   const watchmanWrap = document.createElement('div');
   watchmanWrap.className = 'hud-watchman';
 
@@ -396,6 +400,9 @@ export function createHud(rootElement) {
   housesGroup.append(housesLabel, housesCount);
   readoutLine.append(timeEl, sepEl, housesGroup);
 
+  const objectiveEl = document.createElement('div');
+  objectiveEl.className = 'hud-objective';
+
   const controlsEl = document.createElement('div');
   controlsEl.className = 'hud-controls';
   controlsEl.innerHTML =
@@ -405,7 +412,7 @@ export function createHud(rootElement) {
     '<span class="hud-ctrl-sep">\u00B7</span>' +
     '<span class="hud-key">[E]</span> Inspect';
 
-  watchmanWrap.append(readoutLine, controlsEl);
+  watchmanWrap.append(readoutLine, objectiveEl, controlsEl);
 
   // 2. Top-right clean diegetic compass rose
   const compassWrap = document.createElement('div');
@@ -413,7 +420,7 @@ export function createHud(rootElement) {
   compassWrap.innerHTML = buildCompassSvg();
   const compassDial = compassWrap.querySelector('.hud-compass-dial');
 
-  // 3. Optional subtle manual interact prompt
+  // 3. Optional subtle manual inspect prompt
   const interactEl = document.createElement('div');
   interactEl.className = 'hud-interact';
 
@@ -445,7 +452,85 @@ export function createHud(rootElement) {
   const fadeOverlay = document.createElement('div');
   fadeOverlay.className = 'hud-fade-overlay';
 
-  root.append(watchmanWrap, compassWrap, interactEl, captionStage, fadeOverlay);
+  // 6. Manual mode clean editorial start overlay (never visible in ?demo=1)
+  const startOverlay = document.createElement('div');
+  startOverlay.className = 'hud-start-overlay';
+
+  const startTitle = document.createElement('h1');
+  startTitle.className = 'hud-start-title';
+  startTitle.textContent = 'THE FOURTH WINDOW';
+
+  const startRule = document.createElement('div');
+  startRule.className = 'hud-start-rule';
+
+  const startPremise = document.createElement('p');
+  startPremise.className = 'hud-start-premise';
+  startPremise.textContent = '03:14 AM. Only three houses are occupied tonight.';
+
+  const startCue = document.createElement('button');
+  startCue.type = 'button';
+  startCue.className = 'hud-start-cue';
+  startCue.textContent = 'Click or press any key to begin your watch (sound on)';
+
+  startOverlay.append(startTitle, startRule, startPremise, startCue);
+
+  function handleStartClick(ev) {
+    if (ev && typeof ev.stopPropagation === 'function') {
+      ev.stopPropagation();
+    }
+    if (typeof onStartCb === 'function') {
+      onStartCb();
+    }
+  }
+  if (typeof startOverlay.addEventListener === 'function') {
+    startOverlay.addEventListener('click', handleStartClick);
+  }
+
+  // 7. Manual mode editorial two-ending overlay (never visible in ?demo=1)
+  const endingOverlay = document.createElement('div');
+  endingOverlay.className = 'hud-ending-overlay';
+
+  const endingGameTitle = document.createElement('div');
+  endingGameTitle.className = 'hud-ending-game-title';
+  endingGameTitle.textContent = 'THE FOURTH WINDOW';
+
+  const endingHeading = document.createElement('h2');
+  endingHeading.className = 'hud-ending-heading';
+
+  const endingRule = document.createElement('div');
+  endingRule.className = 'hud-ending-rule';
+
+  const endingEpilogue = document.createElement('p');
+  endingEpilogue.className = 'hud-ending-epilogue';
+
+  const endingRestartBtn = document.createElement('button');
+  endingRestartBtn.type = 'button';
+  endingRestartBtn.className = 'hud-ending-restart';
+  endingRestartBtn.textContent = 'Begin the watch again [R]';
+
+  endingOverlay.append(endingGameTitle, endingHeading, endingRule, endingEpilogue, endingRestartBtn);
+
+  function handleRestartClick(ev) {
+    if (ev && typeof ev.stopPropagation === 'function') {
+      ev.stopPropagation();
+    }
+    if (typeof onRestartCb === 'function') {
+      onRestartCb();
+    }
+  }
+  if (typeof endingRestartBtn.addEventListener === 'function') {
+    endingRestartBtn.addEventListener('click', handleRestartClick);
+  }
+
+  root.append(
+    watchmanWrap,
+    compassWrap,
+    interactEl,
+    captionStage,
+    fadeOverlay,
+    startOverlay,
+    endingOverlay
+  );
 
   const chladni = new ChladniResonator(chladniCanvas);
 
@@ -453,6 +538,8 @@ export function createHud(rootElement) {
   let lastTimeLabel = '03:14 AM';
   let lastHousesKey = '0/3';
   let lastTwist = false;
+  let lastObjectiveText = null;
+  let objectiveOpacity = 0;
   let lastSubtitleKey = '';
   let lastPreset = 'radio';
   let lastActiveWordIndex = -2;
@@ -461,6 +548,9 @@ export function createHud(rootElement) {
   let yawInitialized = false;
   let lastPrompt = null;
   let promptOpacity = 0;
+  let startOverlayOpacity = 0;
+  let startOverlayInitialized = false;
+  let lastEndingKey = '';
 
   function buildWordSpans(subtitle) {
     subtitleTextEl.innerHTML = '';
@@ -512,18 +602,39 @@ export function createHud(rootElement) {
     chladni.reset();
     lastSubtitleKey = '';
     lastActiveWordIndex = -2;
+    lastObjectiveText = null;
+    objectiveOpacity = 0;
+    objectiveEl.textContent = '';
+    objectiveEl.classList.toggle('is-visible', false);
+    objectiveEl.classList.toggle('is-urgent', false);
+    objectiveEl.style.opacity = '0';
     wordSpans = [];
     subtitleTextEl.innerHTML = '';
     captionStage.style.opacity = '0';
     fadeOverlay.style.opacity = '0';
     interactEl.style.opacity = '0';
     promptOpacity = 0;
+    startOverlayOpacity = 0;
+    startOverlayInitialized = false;
+    startOverlay.style.opacity = '0';
+    startOverlay.classList.toggle('is-active', false);
+    lastEndingKey = '';
+    endingOverlay.style.opacity = '0';
+    endingOverlay.classList.toggle('is-interactive', false);
+    endingOverlay.classList.toggle('is-answered', false);
     yawInitialized = false;
   }
 
   function update(dt, elapsed, hudState = {}) {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 1 / 60, 0.001, 0.05);
     const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
+
+    if (typeof hudState.onStartClick === 'function') {
+      onStartCb = hudState.onStartClick;
+    }
+    if (typeof hudState.onRestartClick === 'function') {
+      onRestartCb = hudState.onRestartClick;
+    }
 
     // 1. Top-left watchman readout
     const timeLabel = hudState.timeLabel || '03:14 AM';
@@ -555,6 +666,26 @@ export function createHud(rootElement) {
       housesCount.style.opacity = twistOpacity.toFixed(3);
     } else if (housesCount.style.opacity !== '') {
       housesCount.style.opacity = '';
+    }
+
+    // 1b. Subtle diegetic objective line (manual mode only; null in ?demo=1 so layout stays untouched)
+    const objectiveText = hudState.objectiveText || null;
+    if (objectiveText) {
+      if (objectiveText !== lastObjectiveText) {
+        objectiveEl.textContent = objectiveText;
+        lastObjectiveText = objectiveText;
+      }
+      objectiveEl.classList.toggle('is-visible', true);
+      objectiveEl.classList.toggle('is-urgent', twistActive);
+      objectiveOpacity = clamp(objectiveOpacity + safeDt * 4.2, 0, 1);
+      objectiveEl.style.opacity = objectiveOpacity.toFixed(3);
+    } else {
+      objectiveOpacity = clamp(objectiveOpacity - safeDt * 5.0, 0, 1);
+      objectiveEl.style.opacity = objectiveOpacity.toFixed(3);
+      if (objectiveOpacity <= 0.01) {
+        objectiveEl.classList.toggle('is-visible', false);
+        lastObjectiveText = null;
+      }
     }
 
     // 2. Subtle fade-out controls hint
@@ -638,9 +769,46 @@ export function createHud(rootElement) {
     // 6. Finale dark rain-vignette fade overlay
     const fadeVal = clamp(Number.isFinite(hudState.fadeOutBlack) ? hudState.fadeOutBlack : 0, 0, 1);
     fadeOverlay.style.opacity = fadeVal.toFixed(3);
+
+    // 7. Manual start overlay (instant mount on manual launch, smooth fade out once started)
+    const showStart = Boolean(hudState.showStartOverlay);
+    if (!startOverlayInitialized) {
+      startOverlayOpacity = showStart ? 1 : 0;
+      startOverlayInitialized = true;
+    } else if (showStart) {
+      startOverlayOpacity = clamp(startOverlayOpacity + safeDt * 4.0, 0, 1);
+    } else {
+      startOverlayOpacity = clamp(startOverlayOpacity - safeDt * 3.8, 0, 1);
+    }
+    startOverlay.style.opacity = startOverlayOpacity.toFixed(3);
+    startOverlay.classList.toggle('is-active', showStart && startOverlayOpacity > 0.1);
+
+    // 8. Manual editorial two-ending overlay
+    const ending = hudState.ending || null;
+    if (ending && Number.isFinite(ending.opacity) && ending.opacity > 0.005) {
+      const endingKey = `${ending.id || ''}|${ending.numeral || ''}|${ending.title || ''}|${ending.epilogue || ''}`;
+      if (endingKey !== lastEndingKey) {
+        endingHeading.textContent = `${ending.numeral || ''} \u2014 ${ending.title || ''}`;
+        endingEpilogue.textContent = ending.epilogue || '';
+        endingOverlay.classList.toggle('is-answered', ending.id === 'answered');
+        lastEndingKey = endingKey;
+      }
+      const endOp = clamp(ending.opacity, 0, 1);
+      endingOverlay.style.opacity = endOp.toFixed(3);
+      endingOverlay.classList.toggle('is-interactive', endOp > 0.5);
+    } else {
+      endingOverlay.style.opacity = '0';
+      endingOverlay.classList.toggle('is-interactive', false);
+    }
   }
 
   function destroy() {
+    if (typeof startOverlay.removeEventListener === 'function') {
+      startOverlay.removeEventListener('click', handleStartClick);
+    }
+    if (typeof endingRestartBtn.removeEventListener === 'function') {
+      endingRestartBtn.removeEventListener('click', handleRestartClick);
+    }
     root.innerHTML = '';
   }
 

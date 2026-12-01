@@ -313,6 +313,15 @@ def inspect_hud_state(page: Page) -> dict[str, Any]:
             const subtitleEl = hud.querySelector('[class*="subtitle"], [id*="subtitle"]');
             const activeWords = hud.querySelectorAll('.word.active, .is-active, [data-state="active"], .word-active, .active').length;
             const twistEl = hud.querySelector('.twist, .is-twist, [data-twist="true"], .crimson, .alert');
+            const isVis = (el) => {
+                if (!el) return false;
+                const st = window.getComputedStyle(el);
+                return st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity || '1') > 0.08;
+            };
+            const startEl = hud.querySelector('.hud-start-overlay');
+            const objEl = hud.querySelector('.hud-objective');
+            const promptEl = hud.querySelector('.hud-interact, .hud-inspect, .hud-inspect-prompt, [class*="inspect"]');
+            const endingEl = hud.querySelector('.hud-ending-overlay');
             const gameState = typeof window.__getGameState === 'function' ? window.__getGameState() : null;
             return {
                 present: true,
@@ -323,6 +332,14 @@ def inspect_hud_state(page: Page) -> dict[str, Any]:
                 activeWordCount: activeWords,
                 hasTwistClass: Boolean(twistEl),
                 hasFourOfThree: text.includes('4 / 3') || text.includes('4/3'),
+                startOverlayVisible: isVis(startEl),
+                startOverlayText: startEl ? (startEl.innerText || '').trim() : null,
+                objectiveVisible: isVis(objEl) && Boolean((objEl.innerText || '').trim()),
+                objectiveText: objEl ? (objEl.innerText || '').trim() : null,
+                inspectPromptVisible: isVis(promptEl) && Boolean((promptEl.innerText || '').trim()),
+                inspectPromptText: promptEl ? (promptEl.innerText || '').trim() : null,
+                endingVisible: isVis(endingEl),
+                endingText: endingEl ? (endingEl.innerText || '').trim() : null,
                 gameState,
             };
         }"""
@@ -654,8 +671,40 @@ def resolve_keyframes(page: Page) -> dict[str, float]:
     return kf
 
 
-def run_manual_controls_test(base_url: str, dt: float) -> dict[str, Any]:
-    """Test non-demo interactive controls: WASD movement, [F] lantern toggle, [E] inspect."""
+def advance_manual_by(page: Page, delta_sec: float, dt: float = 1.0 / 60.0) -> float:
+    """Fast-forward manual mode simulation by delta_sec without redundant intermediate renders."""
+    return float(
+        page.evaluate(
+            """([deltaSec, dt]) => {
+                const st = typeof window.__getGameState === 'function' ? window.__getGameState() : null;
+                const cur = st && typeof st.simTime === 'number' ? st.simTime : 0;
+                const target = cur + deltaSec;
+                if (typeof window.__advanceTo === 'function') {
+                    return window.__advanceTo(target, dt);
+                }
+                const n = Math.max(1, Math.round(deltaSec / dt));
+                for (let i = 0; i < n; i++) window.__stepFrame(dt);
+                return target;
+            }""",
+            [delta_sec, dt],
+        )
+    )
+
+
+def run_manual_controls_test(
+    base_url: str, dt: float, copy_to: Path | None = None
+) -> dict[str, Any]:
+    """
+    Test full manual playable mode (non-demo):
+      1. Editorial start overlay visible on load; intro radio gated until player begins.
+      2. Click to begin watch -> overlay clears, objective appears, intro radio fires.
+      3. [E] landmark inspect clue at starting campfire/signpost.
+      4. WASD movement & [F] lantern stow/re-equip luminance contrast.
+      5. Objective progression across Cottages 1..3 and Mist Gate (4 / 3).
+      6. House #4 Act 5 interactive choice (fadeOutBlack == 0, choice prompt visible).
+      7. Ending I ('ANSWERED'): [E] triggers silhouette glide out doorway -> Ending I overlay -> [R] restart.
+      8. Ending II ('LEFT BEHIND'): flee west past x <= 15 (retreating radio) & bridge x <= 5.5 -> Ending II overlay.
+    """
     diag = PageDiagnostics()
     tmp_dir = VERIFY_DIR / "_manual_tmp"
     tmp_dir.mkdir(parents=True, exist_ok=True)
@@ -663,6 +712,15 @@ def run_manual_controls_test(base_url: str, dt: float) -> dict[str, Any]:
     p_moved = tmp_dir / "moved.png"
     p_stowed = tmp_dir / "stowed.png"
     p_relit = tmp_dir / "relit.png"
+
+    p_start_veil = VERIFY_DIR / "05_manual_start_veil.png"
+    p_obj_clue = VERIFY_DIR / "06_manual_objective_clue.png"
+    p_choice = VERIFY_DIR / "07_manual_house4_choice.png"
+    p_glide = VERIFY_DIR / "07b_manual_silhouette_advance.png"
+    p_ending1 = VERIFY_DIR / "08_manual_ending1_answered.png"
+    p_ending2 = VERIFY_DIR / "09_manual_ending2_left_behind.png"
+
+    manual_copies: dict[str, str] = {}
 
     try:
         with sync_playwright() as p:
@@ -676,33 +734,121 @@ def run_manual_controls_test(base_url: str, dt: float) -> dict[str, Any]:
             wait_for_game_ready(page, timeout_ms=30000)
             webgl = check_webgl_and_canvas(page)
 
-            step_frames(page, 12, dt=dt)
-            state_init = page.evaluate("() => typeof window.__getGameState === 'function' ? window.__getGameState() : null")
+            # 1. Verify start overlay on fresh manual launch (before any input).
+            advance_manual_by(page, 0.75, dt=dt)
+            hud_prestart = inspect_hud_state(page)
+            page.screenshot(path=str(p_start_veil))
+            c = maybe_copy(p_start_veil, copy_to)
+            if c:
+                manual_copies["05_manual_start_overlay"] = c
+
+            # 2. Click start overlay to begin watch, confirm dismissal + objective + intro radio.
+            start_btn = page.locator(".hud-start-overlay")
+            if start_btn.count() > 0:
+                start_btn.first.click(force=True)
+            else:
+                page.mouse.click(960, 540)
+            advance_manual_by(page, 0.85, dt=dt)
+            hud_started = inspect_hud_state(page)
+
+            # 3. Wait for intro voice to finish, then [E] inspect clue at starting campfire.
+            advance_manual_by(page, 4.0, dt=dt)
+            page.keyboard.press("KeyE")
+            advance_manual_by(page, 0.35, dt=dt)
+            hud_clue = inspect_hud_state(page)
+            page.screenshot(path=str(p_obj_clue))
+            c = maybe_copy(p_obj_clue, copy_to)
+            if c:
+                manual_copies["06_manual_objective_clue"] = c
+
+            # 4. WASD movement & [F] lantern stow/re-equip luminance test.
+            state_init = page.evaluate("() => window.__getGameState()")
             page.screenshot(path=str(p_init))
 
-            # WASD movement right & slightly up.
             page.keyboard.down("KeyD")
             step_frames(page, 40, dt=dt)
             page.keyboard.up("KeyD")
             step_frames(page, 8, dt=dt)
-            state_moved = page.evaluate("() => typeof window.__getGameState === 'function' ? window.__getGameState() : null")
+            state_moved = page.evaluate("() => window.__getGameState()")
             page.screenshot(path=str(p_moved))
 
-            # [F] stow lantern.
             page.keyboard.press("KeyF")
-            step_frames(page, 36, dt=dt)
-            state_stowed = page.evaluate("() => typeof window.__getGameState === 'function' ? window.__getGameState() : null")
+            advance_manual_by(page, 0.8, dt=dt)
+            state_stowed = page.evaluate("() => window.__getGameState()")
             page.screenshot(path=str(p_stowed))
 
-            # [F] re-equip lantern.
             page.keyboard.press("KeyF")
-            step_frames(page, 36, dt=dt)
-            state_relit = page.evaluate("() => typeof window.__getGameState === 'function' ? window.__getGameState() : null")
+            advance_manual_by(page, 0.8, dt=dt)
+            state_relit = page.evaluate("() => window.__getGameState()")
             page.screenshot(path=str(p_relit))
 
-            # [E] inspect.
+            # 5. Walk objective progression across Cottages 1, 2, 3, and Mist Gate.
+            objectives_seen: dict[str, Any] = {
+                "start": hud_started.get("objectiveText"),
+            }
+            for tag, wx, wz in (
+                ("cottage1", -5.6, 2.8),
+                ("cottage2", 11.0, 0.2),
+                ("cottage3", 15.2, -1.6),
+                ("mistGate", 19.2, -2.1),
+            ):
+                page.evaluate("([x, z]) => window.__setPlayerPos(x, z, 0.5)", [wx, wz])
+                advance_manual_by(page, 0.3, dt=dt)
+                h = inspect_hud_state(page)
+                objectives_seen[tag] = {
+                    "housesLit": (h.get("gameState") or {}).get("story", {}).get("housesLit"),
+                    "objectiveText": h.get("objectiveText"),
+                }
+
+            # 6. House #4 porch Act 5 -> wait until choice is active (fadeOutBlack == 0).
+            page.evaluate("() => window.__setPlayerPos(21.4, -2.5, 0.45)")
+            advance_manual_by(page, 5.8, dt=dt)
+            hud_choice = inspect_hud_state(page)
+            page.screenshot(path=str(p_choice))
+            c = maybe_copy(p_choice, copy_to)
+            if c:
+                manual_copies["07a_manual_choice_porch"] = c
+
+            # 7. Ending I ('ANSWERED'): press [E] at open doorway -> silhouette glides out -> Ending I overlay.
             page.keyboard.press("KeyE")
-            step_frames(page, 10, dt=dt)
+            advance_manual_by(page, 1.05, dt=dt)
+            hud_glide = inspect_hud_state(page)
+            page.screenshot(path=str(p_glide))
+            c = maybe_copy(p_glide, copy_to)
+            if c:
+                manual_copies["07b_manual_silhouette_advance"] = c
+
+            advance_manual_by(page, 2.4, dt=dt)
+            hud_ending1 = inspect_hud_state(page)
+            page.screenshot(path=str(p_ending1))
+            c = maybe_copy(p_ending1, copy_to)
+            if c:
+                manual_copies["07c_manual_ending1_answered"] = c
+
+            # Test [R] restart cleanly returns to active watch without start overlay.
+            page.keyboard.press("KeyR")
+            advance_manual_by(page, 0.3, dt=dt)
+            hud_restarted = inspect_hud_state(page)
+
+            # 8. Ending II ('LEFT BEHIND'): reach House #4 choice, then flee west past x <= 15 & bridge x <= 5.5.
+            for wx, wz in ((-5.6, 2.8), (11.0, 0.2), (15.2, -1.6), (19.2, -2.1), (21.4, -2.5)):
+                page.evaluate("([x, z]) => window.__setPlayerPos(x, z, 0.45)", [wx, wz])
+                advance_manual_by(page, 0.15, dt=dt)
+            advance_manual_by(page, 5.8, dt=dt)
+
+            # Retreat west past x <= 15 -> retreating bell + radio line.
+            page.evaluate("() => window.__setPlayerPos(14.0, -1.2, -1.55)")
+            advance_manual_by(page, 0.65, dt=dt)
+            hud_flee_mid = inspect_hud_state(page)
+
+            # Cross back onto bridge x <= 5.5 -> Ending II ('LEFT BEHIND').
+            page.evaluate("() => window.__setPlayerPos(4.5, -0.1, -1.55)")
+            advance_manual_by(page, 2.4, dt=dt)
+            hud_ending2 = inspect_hud_state(page)
+            page.screenshot(path=str(p_ending2))
+            c = maybe_copy(p_ending2, copy_to)
+            if c:
+                manual_copies["08_manual_ending2_left_behind"] = c
 
             browser.close()
 
@@ -716,15 +862,54 @@ def run_manual_controls_test(base_url: str, dt: float) -> dict[str, Any]:
 
         issues: list[str] = []
         if diag.has_errors():
-            issues.append("Console/page/HTTP errors occurred during manual controls test")
+            issues.append("Console/page/HTTP errors occurred during manual controls/endings test")
         if not webgl.get("ok"):
             issues.append("WebGL context check failed in manual mode")
+        if not hud_prestart.get("startOverlayVisible"):
+            issues.append("Manual start overlay not visible on fresh manual launch")
+        if hud_prestart.get("subtitleText") and "Watchman." in (hud_prestart.get("subtitleText") or ""):
+            issues.append("Intro radio fired before player clicked/started watch in manual mode")
+        if hud_started.get("startOverlayVisible"):
+            issues.append("Manual start overlay remained visible after click")
+        if not hud_started.get("objectiveVisible"):
+            issues.append("Manual objective text not visible after starting watch")
+        if not (hud_started.get("subtitleText") and "Watchman." in hud_started["subtitleText"]):
+            issues.append("Intro radio subtitle did not trigger after starting manual watch")
+        if not hud_clue.get("subtitleText"):
+            issues.append("[E] inspect clue did not show at starting landmark")
         if move_diff < 0.8:
             issues.append(f"WASD movement produced negligible visual change (diff={move_diff})")
         if stow_drop_300 <= 1.0:
             issues.append(f"[F] lantern stow did not noticeably darken center area (drop={stow_drop_300})")
         if relit_gain_300 <= 1.0:
             issues.append(f"[F] lantern re-equip did not noticeably brighten center area (gain={relit_gain_300})")
+
+        choice_story = (hud_choice.get("gameState") or {}).get("story") or {}
+        if choice_story.get("ending") is not None:
+            issues.append("Ending triggered prematurely while standing at House #4 porch")
+        if not hud_choice.get("inspectPromptVisible"):
+            issues.append("House #4 Act 5 choice prompt not visible when lantern went out")
+
+        glide_story = (hud_glide.get("gameState") or {}).get("story") or {}
+        if float(glide_story.get("silhouetteAdvance") or 0) < 0.35:
+            issues.append(
+                f"Ending I silhouetteAdvance did not ramp during glide ({glide_story.get('silhouetteAdvance')})"
+            )
+        end1_text = hud_ending1.get("endingText") or ""
+        if not hud_ending1.get("endingVisible") or "ANSWERED" not in end1_text or "ENDING I" not in end1_text:
+            issues.append(f"Ending I ('ANSWERED') overlay check failed (visible={hud_ending1.get('endingVisible')}, text={end1_text!r})")
+
+        restarted_story = (hud_restarted.get("gameState") or {}).get("story") or {}
+        if restarted_story.get("housesLit") != 0 or hud_restarted.get("endingVisible") or hud_restarted.get("startOverlayVisible"):
+            issues.append(f"[R] restart did not cleanly reset game state ({restarted_story})")
+
+        flee_sub = hud_flee_mid.get("subtitleText") or ""
+        if "porch" not in flee_sub.lower():
+            issues.append(f"Ending II retreating radio line did not fire at x=14 (subtitle={flee_sub!r})")
+
+        end2_text = hud_ending2.get("endingText") or ""
+        if not hud_ending2.get("endingVisible") or "LEFT BEHIND" not in end2_text or "ENDING II" not in end2_text:
+            issues.append(f"Ending II ('LEFT BEHIND') overlay check failed (visible={hud_ending2.get('endingVisible')}, text={end2_text!r})")
 
         return {
             "passed": len(issues) == 0,
@@ -735,6 +920,27 @@ def run_manual_controls_test(base_url: str, dt: float) -> dict[str, Any]:
             "center_300_luma_relit": relit_stats["center_300_luma"],
             "stow_luma_drop": stow_drop_300,
             "relit_luma_gain": relit_gain_300,
+            "start_overlay_visible_initial": hud_prestart.get("startOverlayVisible"),
+            "start_overlay_dismissed": not hud_started.get("startOverlayVisible"),
+            "intro_triggered_after_start": bool(hud_started.get("subtitleText") and "Watchman." in hud_started["subtitleText"]),
+            "clue_subtitle": hud_clue.get("subtitleText"),
+            "objectives_progression": objectives_seen,
+            "choice_prompt": hud_choice.get("inspectPromptText"),
+            "choice_objective": hud_choice.get("objectiveText"),
+            "ending1_silhouette_advance_mid": glide_story.get("silhouetteAdvance"),
+            "ending1_text": end1_text,
+            "restart_clean": restarted_story.get("housesLit") == 0 and not hud_restarted.get("endingVisible"),
+            "ending2_flee_radio": flee_sub,
+            "ending2_text": end2_text,
+            "manual_screenshots": {
+                "05_manual_start_veil": str(p_start_veil),
+                "06_manual_objective_clue": str(p_obj_clue),
+                "07_manual_house4_choice": str(p_choice),
+                "07b_manual_silhouette_advance": str(p_glide),
+                "08_manual_ending1_answered": str(p_ending1),
+                "09_manual_ending2_left_behind": str(p_ending2),
+            },
+            "copied_manual_artifacts": manual_copies,
             "states": {
                 "init": state_init,
                 "moved": state_moved,
@@ -821,8 +1027,8 @@ def run_verify_all(args: argparse.Namespace) -> int:
             )
             browser.close()
 
-        # Run manual interactive controls verification on a clean page.
-        manual_result = run_manual_controls_test(srv.base_url, dt=args.dt)
+        # Run manual interactive controls, start veil, objectives & 2-ending verification on a clean page.
+        manual_result = run_manual_controls_test(srv.base_url, dt=args.dt, copy_to=copy_to)
 
     # Save audio timeline.
     timeline_path = VERIFY_DIR / "audio_timeline.json"
@@ -856,6 +1062,13 @@ def run_verify_all(args: argparse.Namespace) -> int:
     for k, meta in shots_meta.items():
         if meta["image"]["is_blank"]:
             issues.append(f"Shot {k} appears blank")
+        h = meta.get("hud") or {}
+        if h.get("startOverlayVisible"):
+            issues.append(f"Demo shot {k} unexpectedly showed manual start overlay")
+        if h.get("objectiveVisible"):
+            issues.append(f"Demo shot {k} unexpectedly showed manual objective text")
+        if h.get("endingVisible"):
+            issues.append(f"Demo shot {k} unexpectedly showed manual ending overlay")
     if lantern_contrast["center_300_drop"] <= 1.0 and lantern_contrast["center_520_drop"] <= 1.0:
         issues.append(
             f"Demo lantern lit vs stowed shows insufficient center luminance drop "

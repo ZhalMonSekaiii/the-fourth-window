@@ -63,7 +63,7 @@
       },
       "hud": {
         "present": true,
-        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n0 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.",
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n0 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.\n\nTHE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)\nTHE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "svgCount": 1,
         "chladniCanvases": [
           {
@@ -80,9 +80,18 @@
         "activeWordCount": 1,
         "hasTwistClass": false,
         "hasFourOfThree": false,
+        "startOverlayVisible": false,
+        "startOverlayText": "THE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)",
+        "objectiveVisible": false,
+        "objectiveText": "",
+        "inspectPromptVisible": false,
+        "inspectPromptText": "",
+        "endingVisible": false,
+        "endingText": "THE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "gameState": {
           "stage": 4,
           "isDemoMode": true,
+          "started": true,
           "simTime": 2.3999999999999964,
           "playerPos": {
             "x": -10,
@@ -101,7 +110,11 @@
             "house4DoorOpen": 0,
             "lightningFlash": 0,
             "cameraZoom": 0,
-            "lanternDying": 0
+            "lanternDying": 0,
+            "silhouetteAdvance": 0,
+            "showStartOverlay": false,
+            "objectiveText": null,
+            "ending": null
           }
         }
       }
@@ -128,7 +141,7 @@
       },
       "hud": {
         "present": true,
-        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n1 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.",
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n1 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.\n\nTHE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)\nTHE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "svgCount": 1,
         "chladniCanvases": [
           {
@@ -145,9 +158,18 @@
         "activeWordCount": 0,
         "hasTwistClass": false,
         "hasFourOfThree": false,
+        "startOverlayVisible": false,
+        "startOverlayText": "THE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)",
+        "objectiveVisible": false,
+        "objectiveText": "",
+        "inspectPromptVisible": false,
+        "inspectPromptText": "",
+        "endingVisible": false,
+        "endingText": "THE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "gameState": {
           "stage": 4,
           "isDemoMode": true,
+          "started": true,
           "simTime": 7.399999999999979,
           "playerPos": {
             "x": -3.9,
@@ -166,7 +188,11 @@
             "house4DoorOpen": 0,
             "lightningFlash": 0,
             "cameraZoom": 0,
-            "lanternDying": 0
+            "lanternDying": 0,
+            "silhouetteAdvance": 0,
+            "showStartOverlay": false,
+            "objectiveText": null,
+            "ending": null
           }
         }
       }
@@ -193,7 +219,7 @@
       },
       "hud": {
         "present": true,
-        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n1 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.",
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n1 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.\n\nTHE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)\nTHE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "svgCount": 1,
         "chladniCanvases": [
           {
@@ -210,9 +236,18 @@
         "activeWordCount": 0,
         "hasTwistClass": false,
         "hasFourOfThree": false,
+        "startOverlayVisible": false,
+        "startOverlayText": "THE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)",
+        "objectiveVisible": false,
+        "objectiveText": "",
+        "inspectPromptVisible": false,
+        "inspectPromptText": "",
+        "endingVisible": false,
+        "endingText": "THE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "gameState": {
           "stage": 4,
           "isDemoMode": true,
+          "started": true,
           "simTime": 9,
           "playerPos": {
             "x": -3.9,
@@ -231,7 +266,11 @@
             "house4DoorOpen": 0,
             "lightningFlash": 0,
             "cameraZoom": 0,
-            "lanternDying": 0
+            "lanternDying": 0,
+            "silhouetteAdvance": 0,
+            "showStartOverlay": false,
+            "objectiveText": null,
+            "ending": null
           }
         }
       }
@@ -258,7 +297,7 @@
       },
       "hud": {
         "present": true,
-        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n1 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.",
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n1 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nWatchman. Only three houses are occupied tonight.\n\nTHE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)\nTHE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "svgCount": 1,
         "chladniCanvases": [
           {
@@ -275,9 +314,18 @@
         "activeWordCount": 0,
         "hasTwistClass": false,
         "hasFourOfThree": false,
+        "startOverlayVisible": false,
+        "startOverlayText": "THE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)",
+        "objectiveVisible": false,
+        "objectiveText": "",
+        "inspectPromptVisible": false,
+        "inspectPromptText": "",
+        "endingVisible": false,
+        "endingText": "THE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "gameState": {
           "stage": 4,
           "isDemoMode": true,
+          "started": true,
           "simTime": 12.6,
           "playerPos": {
             "x": 4,
@@ -296,7 +344,11 @@
             "house4DoorOpen": 0,
             "lightningFlash": 0,
             "cameraZoom": 0,
-            "lanternDying": 0
+            "lanternDying": 0,
+            "silhouetteAdvance": 0,
+            "showStartOverlay": false,
+            "objectiveText": null,
+            "ending": null
           }
         }
       }
@@ -323,7 +375,7 @@
       },
       "hud": {
         "present": true,
-        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n4 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nCome inside.",
+        "text": "03:14 AM\n\u00b7\nHOUSES LIT:\n4 / 3\n[WASD] Move\u00b7[F] Lantern\u00b7[E] Inspect\nN\n\nCome inside.\n\nTHE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)\nTHE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "svgCount": 1,
         "chladniCanvases": [
           {
@@ -340,9 +392,18 @@
         "activeWordCount": 1,
         "hasTwistClass": true,
         "hasFourOfThree": true,
+        "startOverlayVisible": false,
+        "startOverlayText": "THE FOURTH WINDOW\n\n03:14 AM. Only three houses are occupied tonight.\n\nCLICK OR PRESS ANY KEY TO BEGIN YOUR WATCH (SOUND ON)",
+        "objectiveVisible": false,
+        "objectiveText": "",
+        "inspectPromptVisible": false,
+        "inspectPromptText": "",
+        "endingVisible": false,
+        "endingText": "THE FOURTH WINDOW\n\nBEGIN THE WATCH AGAIN [R]",
         "gameState": {
           "stage": 4,
           "isDemoMode": true,
+          "started": true,
           "simTime": 32.69999999999909,
           "playerPos": {
             "x": 21.4,
@@ -361,7 +422,11 @@
             "house4DoorOpen": 1,
             "lightningFlash": 0.68,
             "cameraZoom": 1,
-            "lanternDying": 0
+            "lanternDying": 0,
+            "silhouetteAdvance": 0,
+            "showStartOverlay": false,
+            "objectiveText": null,
+            "ending": null
           }
         }
       }
@@ -434,17 +499,64 @@
   "manual_controls": {
     "passed": true,
     "issues": [],
-    "wasd_pixel_diff": 8.956,
-    "center_300_luma_lit": 38.86,
-    "center_300_luma_stowed": 30.74,
-    "center_300_luma_relit": 39.02,
-    "stow_luma_drop": 8.12,
-    "relit_luma_gain": 8.28,
+    "wasd_pixel_diff": 7.958,
+    "center_300_luma_lit": 39.29,
+    "center_300_luma_stowed": 31.23,
+    "center_300_luma_relit": 39.42,
+    "stow_luma_drop": 8.06,
+    "relit_luma_gain": 8.19,
+    "start_overlay_visible_initial": true,
+    "start_overlay_dismissed": true,
+    "intro_triggered_after_start": true,
+    "clue_subtitle": "Still warm. Tonight's slate lists only three occupied cottages.",
+    "objectives_progression": {
+      "start": "Patrol northeast along the lane \u00b7 Verify 3 occupied cottages",
+      "cottage1": {
+        "housesLit": 1,
+        "objectiveText": "Cross the mill bridge to the east bank (1 / 3 verified)"
+      },
+      "cottage2": {
+        "housesLit": 2,
+        "objectiveText": "Check the third cottage along the east lane (2 / 3 verified)"
+      },
+      "cottage3": {
+        "housesLit": 3,
+        "objectiveText": "All 3 houses accounted for \u00b7 Investigate the mist ahead"
+      },
+      "mistGate": {
+        "housesLit": 4,
+        "objectiveText": "House four should be empty \u00b7 Watch the doorway"
+      }
+    },
+    "choice_prompt": "[E] Step inside \u00b7 Or flee back across the bridge",
+    "choice_objective": "The lantern is out \u00b7 [E] Step inside \u2014 or flee back across the bridge",
+    "ending1_silhouette_advance_mid": 0.956753364973167,
+    "ending1_text": "THE FOURTH WINDOW\nENDING I OF II \u2014 ANSWERED\n\nAt dawn, four lanterns were found burning on the river road.\n\nBEGIN THE WATCH AGAIN [R]",
+    "restart_clean": true,
+    "ending2_flee_radio": "Watchman. Why is your lantern still on the porch?",
+    "ending2_text": "THE FOURTH WINDOW\nENDING II OF II \u2014 LEFT BEHIND\n\nYou crossed the creek before four o'clock. Behind you, the fourth window went dark.\n\nBEGIN THE WATCH AGAIN [R]",
+    "manual_screenshots": {
+      "05_manual_start_veil": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\05_manual_start_veil.png",
+      "06_manual_objective_clue": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\06_manual_objective_clue.png",
+      "07_manual_house4_choice": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\07_manual_house4_choice.png",
+      "07b_manual_silhouette_advance": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\07b_manual_silhouette_advance.png",
+      "08_manual_ending1_answered": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\08_manual_ending1_answered.png",
+      "09_manual_ending2_left_behind": "C:\\Users\\Salll\\Documents\\makefun\\Gemini\\post-x-the-agent-builds-a-game-from-20261201-0800\\capture\\verify\\09_manual_ending2_left_behind.png"
+    },
+    "copied_manual_artifacts": {
+      "05_manual_start_veil": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\05_manual_start_veil.png",
+      "06_manual_objective_clue": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\06_manual_objective_clue.png",
+      "07_manual_house4_choice": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\07_manual_house4_choice.png",
+      "07b_manual_silhouette_advance": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\07b_manual_silhouette_advance.png",
+      "08_manual_ending1_answered": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\08_manual_ending1_answered.png",
+      "09_manual_ending2_left_behind": "C:\\Users\\Salll\\.gemini\\antigravity-insiders\\brain\\abb7f163-10ec-4190-a82a-3b15a4a1613d\\09_manual_ending2_left_behind.png"
+    },
     "states": {
       "init": {
         "stage": 4,
         "isDemoMode": false,
-        "simTime": 0.33326666666666654,
+        "started": true,
+        "simTime": 7.4498666666666535,
         "playerPos": {
           "x": -11.2,
           "y": 0.22,
@@ -462,17 +574,22 @@
           "house4DoorOpen": 0,
           "lightningFlash": 0,
           "cameraZoom": 0,
-          "lanternDying": 0
+          "lanternDying": 0,
+          "silhouetteAdvance": 0,
+          "showStartOverlay": false,
+          "objectiveText": "Patrol northeast along the lane \u00b7 Verify 3 occupied cottages",
+          "ending": null
         }
       },
       "moved": {
         "stage": 4,
         "isDemoMode": false,
-        "simTime": 2.1166666666666645,
+        "started": true,
+        "simTime": 9.416566666666697,
         "playerPos": {
-          "x": -9.269598487360735,
+          "x": -9.380967805397617,
           "y": 0.22,
-          "z": 6.610678028467151
+          "z": 6.536431816442564
         },
         "lanternEquipped": true,
         "lanternBlend": 1,
@@ -486,20 +603,25 @@
           "house4DoorOpen": 0,
           "lightningFlash": 0,
           "cameraZoom": 0,
-          "lanternDying": 0
+          "lanternDying": 0,
+          "silhouetteAdvance": 0,
+          "showStartOverlay": false,
+          "objectiveText": "Patrol northeast along the lane \u00b7 Verify 3 occupied cottages",
+          "ending": null
         }
       },
       "stowed": {
         "stage": 4,
         "isDemoMode": false,
-        "simTime": 3.7166666666666623,
+        "started": true,
+        "simTime": 11.133266666666705,
         "playerPos": {
-          "x": -9.269598487360735,
+          "x": -9.380967805397617,
           "y": 0.22,
-          "z": 6.610678028467151
+          "z": 6.536431816442564
         },
         "lanternEquipped": false,
-        "lanternBlend": 0.0064753639393314395,
+        "lanternBlend": 0.003673992829054347,
         "surfaceType": "mud",
         "walkable": true,
         "story": {
@@ -510,20 +632,25 @@
           "house4DoorOpen": 0,
           "lightningFlash": 0,
           "cameraZoom": 0,
-          "lanternDying": 0
+          "lanternDying": 0,
+          "silhouetteAdvance": 0,
+          "showStartOverlay": false,
+          "objectiveText": "Patrol northeast along the lane \u00b7 Verify 3 occupied cottages",
+          "ending": null
         }
       },
       "relit": {
         "stage": 4,
         "isDemoMode": false,
-        "simTime": 5.333266666666662,
+        "started": true,
+        "simTime": 12.866466666666716,
         "playerPos": {
-          "x": -9.269598487360735,
+          "x": -9.380967805397617,
           "y": 0.22,
-          "z": 6.610678028467151
+          "z": 6.536431816442564
         },
         "lanternEquipped": true,
-        "lanternBlend": 0.9935246360606685,
+        "lanternBlend": 0.9946753727115154,
         "surfaceType": "mud",
         "walkable": true,
         "story": {
@@ -534,7 +661,11 @@
           "house4DoorOpen": 0,
           "lightningFlash": 0,
           "cameraZoom": 0,
-          "lanternDying": 0
+          "lanternDying": 0,
+          "silhouetteAdvance": 0,
+          "showStartOverlay": false,
+          "objectiveText": "Patrol northeast along the lane \u00b7 Verify 3 occupied cottages",
+          "ending": null
         }
       }
     },

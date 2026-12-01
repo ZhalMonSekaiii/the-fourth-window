@@ -40,15 +40,15 @@ const world = createWorld(scene, { includeSimpleWater: false });
 const water = createWater(scene);
 const rain = createRain(scene, { getGroundHeight });
 const watchman = createWatchman(scene);
-const hud = createHud(hudRoot);
 const demoDirector = createDemoDirector();
 
-// Lazy Web Audio initialization (never triggers autoplay errors in headless mode)
+// Lazy Web Audio initialization (unlocks cleanly on first user gesture; headless steps stay silent)
 let audioCtx = null;
 let realVoicePlayer = null;
 let realSfxEngine = null;
 let audioUnlocked = false;
-let suppressLiveAudio = isDemoMode; // Headless deterministic ?demo=1 stays silent during fast-forward
+let suppressLiveAudio = isDemoMode;
+let manualStarted = isDemoMode;
 
 function ensureAudioUnlocked() {
   if (suppressLiveAudio) return;
@@ -74,6 +74,14 @@ function ensureAudioUnlocked() {
     } catch (_) {
       // Ignore unlock failures on headless environments
     }
+  }
+}
+
+function beginWatchFromInteraction() {
+  suppressLiveAudio = false;
+  ensureAudioUnlocked();
+  if (!isDemoMode && !manualStarted) {
+    manualStarted = true;
   }
 }
 
@@ -137,7 +145,7 @@ const playerState = {
   lanternEquipped: true,
 };
 
-let cameraTarget = new THREE.Vector3(
+const cameraTarget = new THREE.Vector3(
   playerState.x + 1.0,
   playerState.y + 0.45,
   playerState.z - 0.75
@@ -154,12 +162,25 @@ let manualInspectQueued = false;
 
 const keys = new Set();
 
+function isEndingLocked() {
+  if (isDemoMode || !lastStoryState) return false;
+  return Boolean(lastStoryState.ending) || (lastStoryState.silhouetteAdvance || 0) > 0.01;
+}
+
 function resetGame() {
   simTime = 0;
   footstepAccum = 0;
   footstepVariant = 0;
   manualInspectQueued = false;
   cameraOverride = null;
+  lastStoryState = null;
+  keys.clear();
+
+  if (!isDemoMode) {
+    manualStarted = true;
+    suppressLiveAudio = false;
+    ensureAudioUnlocked();
+  }
 
   playerState.x = WORLD_WAYPOINTS.start.x;
   playerState.z = WORLD_WAYPOINTS.start.z;
@@ -181,22 +202,34 @@ function resetGame() {
   cameraTarget.set(playerState.x + 1.0, playerState.y + 0.45, playerState.z - 0.75);
 }
 
+const hud = createHud(hudRoot, {
+  onStart: () => {
+    beginWatchFromInteraction();
+  },
+  onRestart: () => {
+    resetGame();
+  },
+});
+
 window.addEventListener('pointerdown', () => {
-  if (!isDemoMode) {
-    suppressLiveAudio = false;
-    ensureAudioUnlocked();
-  }
+  beginWatchFromInteraction();
 });
 
 window.addEventListener('keydown', (e) => {
-  if (!isDemoMode) {
-    suppressLiveAudio = false;
-    ensureAudioUnlocked();
-  }
+  beginWatchFromInteraction();
   const code = e.code;
-  keys.add(code);
 
   if (isDemoMode) return;
+
+  if (code === 'KeyR' && !e.repeat) {
+    resetGame();
+    return;
+  }
+
+  if (isEndingLocked()) return;
+
+  // Do NOT swallow WASD / F / E on the first keypress so eager players and automated tests act immediately
+  keys.add(code);
 
   if (code === 'KeyF' && !e.repeat) {
     playerState.lanternEquipped = !playerState.lanternEquipped;
@@ -204,9 +237,6 @@ window.addEventListener('keydown', (e) => {
   }
   if (code === 'KeyE' && !e.repeat) {
     manualInspectQueued = true;
-  }
-  if (code === 'KeyR' && !e.repeat) {
-    resetGame();
   }
 });
 
@@ -229,6 +259,12 @@ function applyCamera(target, frustum = currentFrustumSize) {
 }
 
 function updateManualMovement(dt) {
+  if (!manualStarted || isEndingLocked()) {
+    playerState.speed = 0;
+    playerState.y = getGroundHeight(playerState.x, playerState.z);
+    return;
+  }
+
   let inForward = 0;
   let inRight = 0;
   if (keys.has('KeyW') || keys.has('ArrowUp')) inForward += 1;
@@ -304,6 +340,7 @@ function stepSimulation(dt, renderFrame = true) {
     inspectPressed: inspectNow,
     isDemo: isDemoMode,
     demoPhase: demoFrame ? demoFrame.demoPhase : null,
+    started: manualStarted,
   });
   lastStoryState = storyState;
 
@@ -340,16 +377,24 @@ function stepSimulation(dt, renderFrame = true) {
     tension: (storyState.tension || 0) * 0.52,
   });
 
-  // Update 3D world: waterwheel, mist parting, campfire, cottage windows, House #4 door & silhouette
+  // Update 3D world: waterwheel, mist parting, campfire, cottage windows, House #4 door & advancing silhouette
   world.update(clampedDt, simTime, {
     house4DoorOpen: storyState.house4DoorOpen,
     lightningFlash: storyState.lightningFlash,
     mistParting: storyState.mistParting,
+    silhouetteAdvance: storyState.silhouetteAdvance || 0,
     twistActive: storyState.twistActive,
   });
 
-  // Camera framing with gentle forward lookahead, demo bias, and Act 5 tension zoom onto House #4
-  const zoom = storyState.cameraZoom || 0;
+  // Camera framing: identical in ?demo=1; in manual mode eases zoom back out if player flees west for Ending II
+  const porchDist = Math.hypot(
+    playerState.x - WORLD_WAYPOINTS.house4Porch.x,
+    playerState.z - WORLD_WAYPOINTS.house4Porch.z
+  );
+  const proximityZoomWeight = isDemoMode
+    ? 1.0
+    : THREE.MathUtils.clamp(1.0 - (porchDist - 2.6) / 3.4, 0, 1);
+  const zoom = (storyState.cameraZoom || 0) * proximityZoomWeight;
   currentFrustumSize = THREE.MathUtils.lerp(BASE_FRUSTUM_SIZE, CLIMAX_FRUSTUM_SIZE, zoom);
 
   if (cameraOverride) {
@@ -395,8 +440,7 @@ function stepSimulation(dt, renderFrame = true) {
     camera,
   });
 
-  // Update minimal diegetic HUD, compass, kinetic editorial subtitles & live 2D Chladni canvas
-  // Compass needle rotates smoothly with watchman facing relative to world North (-Z)
+  // Update minimal diegetic HUD, compass, kinetic editorial subtitles, Chladni canvas & manual start/objective/endings
   hud.update(clampedDt, simTime, {
     timeLabel: storyState.timeLabel,
     housesLit: storyState.housesLit,
@@ -407,6 +451,9 @@ function stepSimulation(dt, renderFrame = true) {
     inspectPrompt: storyState.inspectPrompt,
     fadeOutBlack: storyState.fadeOutBlack,
     subtitle: storyState.subtitle,
+    showStartOverlay: Boolean(storyState.showStartOverlay),
+    objectiveText: storyState.objectiveText ?? null,
+    ending: storyState.ending ?? null,
   });
 
   if (renderFrame) {
@@ -425,7 +472,10 @@ window.addEventListener('resize', () => {
 window.__DEMO_KEYFRAMES__ = DEMO_KEYFRAMES;
 
 window.__stepFrame = (dt = 1 / 60) => {
+  const prevSuppress = suppressLiveAudio;
+  suppressLiveAudio = true;
   stepSimulation(dt, true);
+  suppressLiveAudio = prevSuppress;
   return simTime;
 };
 
@@ -458,6 +508,7 @@ window.__exportFullDemoTimeline = (dt = 1 / 60) => {
       inspectPressed: Boolean(df.inspectPressed),
       isDemo: true,
       demoPhase: df.demoPhase,
+      started: true,
     });
     if (df.speed > 0.35) {
       stepAcc += dt * (df.speed / 1.48);
@@ -485,19 +536,26 @@ window.__setPlayerPos = (x, z, yaw = playerState.yaw) => {
   playerState.yaw = yaw;
   cameraOverride = null;
   cameraTarget.set(x + 0.95, playerState.y + 0.45, z - 0.70);
+  const prevSuppress = suppressLiveAudio;
+  suppressLiveAudio = true;
   stepSimulation(1 / 60, true);
+  suppressLiveAudio = prevSuppress;
 };
 
 window.__setCameraView = (x, z, nextFrustum = BASE_FRUSTUM_SIZE) => {
   currentFrustumSize = nextFrustum;
   cameraOverride = new THREE.Vector3(x, getGroundHeight(x, z) + 0.5, z);
   cameraTarget.copy(cameraOverride);
+  const prevSuppress = suppressLiveAudio;
+  suppressLiveAudio = true;
   stepSimulation(1 / 60, true);
+  suppressLiveAudio = prevSuppress;
 };
 
 window.__getGameState = () => ({
   stage: 4,
   isDemoMode,
+  started: manualStarted,
   simTime,
   playerPos: { x: playerState.x, y: playerState.y, z: playerState.z },
   lanternEquipped: playerState.lanternEquipped,
@@ -514,6 +572,10 @@ window.__getGameState = () => ({
         lightningFlash: lastStoryState.lightningFlash,
         cameraZoom: lastStoryState.cameraZoom,
         lanternDying: lastStoryState.lanternDying,
+        silhouetteAdvance: lastStoryState.silhouetteAdvance || 0,
+        showStartOverlay: Boolean(lastStoryState.showStartOverlay),
+        objectiveText: lastStoryState.objectiveText ?? null,
+        ending: lastStoryState.ending ? lastStoryState.ending.id : null,
       }
     : null,
 });
@@ -526,8 +588,6 @@ let lastRaf = performance.now();
 function animate(now) {
   const dt = Math.min((now - lastRaf) / 1000, 0.05);
   lastRaf = now;
-  // In ?demo=1 mode, frames advance deterministically via __stepFrame / __advanceTo
-  // (or interactively when user clicks to play live demo with audio).
   if (!isDemoMode) {
     stepSimulation(dt, true);
   }

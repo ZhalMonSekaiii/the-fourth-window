@@ -1,4 +1,4 @@
-// THE FOURTH WINDOW — 5-Act Micro-Story State Machine & Deterministic Audio Timeline
+// THE FOURTH WINDOW — 5-Act Micro-Story State Machine, Dual Manual Endings & Deterministic Audio Timeline
 
 import * as VoiceSynth from './voiceSynth.js';
 
@@ -18,6 +18,75 @@ export const WORLD_WAYPOINTS = Object.freeze({
   house4Porch: Object.freeze({ x: 21.4, z: -2.5 }),
   house4: Object.freeze({ x: 24.2, z: -5.4, doorWorldX: 22.8, doorWorldZ: -3.8 }),
 });
+
+const FLEE_RADIO_TEXT = 'Watchman. Why is your lantern still on the porch?';
+
+const MANUAL_INSPECT_SPOTS = Object.freeze([
+  Object.freeze({
+    id: 'note_campfire',
+    x: WORLD_WAYPOINTS.campfire.x,
+    z: WORLD_WAYPOINTS.campfire.z,
+    radius: 3.4,
+    prompt: '[E] Inspect campfire',
+    text: "Still warm. Tonight's slate lists only three occupied cottages.",
+    durationSec: 3.4,
+  }),
+  Object.freeze({
+    id: 'note_signpost',
+    x: WORLD_WAYPOINTS.signpost.x,
+    z: WORLD_WAYPOINTS.signpost.z,
+    radius: 3.4,
+    prompt: '[E] Read weathered signpost',
+    text: 'Alder Creek. Three cottages east of the mill bridge.',
+    durationSec: 3.2,
+  }),
+  Object.freeze({
+    id: 'note_well',
+    x: WORLD_WAYPOINTS.well.x,
+    z: WORLD_WAYPOINTS.well.z,
+    radius: 3.4,
+    prompt: '[E] Peer into the well',
+    text: 'Dark rainwater below. The bucket rope is swaying with no wind.',
+    durationSec: 3.4,
+  }),
+  Object.freeze({
+    id: 'note_cottage1',
+    x: WORLD_WAYPOINTS.cottage1.triggerX,
+    z: WORLD_WAYPOINTS.cottage1.triggerZ,
+    radius: 3.4,
+    prompt: '[E] Check first cottage',
+    text: 'Warm tallow behind the shutters. All quiet inside.',
+    durationSec: 3.0,
+  }),
+  Object.freeze({
+    id: 'note_waterwheel',
+    // Anchored at the north abutment overlooking the turning wheel so walking across the bridge reaches it cleanly
+    x: 6.2,
+    z: -1.5,
+    radius: 3.4,
+    prompt: '[E] Inspect waterwheel mill',
+    text: "The wheel turns in the dark, though the miller's shutters are bolted.",
+    durationSec: 3.4,
+  }),
+  Object.freeze({
+    id: 'note_cottage2',
+    x: WORLD_WAYPOINTS.cottage2.triggerX,
+    z: WORLD_WAYPOINTS.cottage2.triggerZ,
+    radius: 3.4,
+    prompt: '[E] Check second cottage',
+    text: 'Hearth smoke curls into the rain. Second window accounted for.',
+    durationSec: 3.0,
+  }),
+  Object.freeze({
+    id: 'note_cottage3',
+    x: WORLD_WAYPOINTS.cottage3.triggerX,
+    z: WORLD_WAYPOINTS.cottage3.triggerZ,
+    radius: 3.4,
+    prompt: '[E] Check third cottage',
+    text: 'Third cottage lamp burning steady. The lane should end here.',
+    durationSec: 3.2,
+  }),
+]);
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -78,6 +147,28 @@ function evaluateLightningFlash(dtSinceStrike) {
   return clamp(intensity, 0, 1);
 }
 
+// Shock strobe lightning envelope during manual Ending I ('answered') as the silhouette advances
+function evaluateAnsweredStrobe(eTime) {
+  if (eTime < 0 || eTime > 1.6) return 0;
+  let flash = 0;
+  if (eTime < 0.28) {
+    flash = Math.max(flash, smoothstep(0, 0.06, eTime) * Math.exp(-Math.max(0, eTime - 0.07) * 6.5));
+  }
+  if (eTime >= 0.3 && eTime < 0.72) {
+    flash = Math.max(
+      flash,
+      0.86 * smoothstep(0.3, 0.36, eTime) * Math.exp(-Math.max(0, eTime - 0.37) * 6.0)
+    );
+  }
+  if (eTime >= 0.76 && eTime < 1.35) {
+    flash = Math.max(
+      flash,
+      0.74 * smoothstep(0.76, 0.85, eTime) * Math.exp(-Math.max(0, eTime - 0.88) * 5.0)
+    );
+  }
+  return clamp(flash, 0, 1);
+}
+
 // Fallback telemetry sampler if custom voiceSynth omits sampleTelemetry
 function fallbackSampleTelemetry(utterance, elapsedMs) {
   if (!utterance || elapsedMs < 0 || elapsedMs > (utterance.durationMs || 0) + 50) {
@@ -126,21 +217,22 @@ export function createStory(options = {}) {
   // Cache synthesized utterances so deterministic headless stepping never re-synthesizes on reset
   const utteranceCache = new Map();
 
-  function getCachedUtterance(lineId) {
-    if (utteranceCache.has(lineId)) {
-      return utteranceCache.get(lineId);
+  function getCachedUtterance(lineIdOrText, presetOverride = null) {
+    const spec = dialogueLines && dialogueLines[lineIdOrText] ? dialogueLines[lineIdOrText] : null;
+    const text = spec ? spec.text : String(lineIdOrText);
+    const preset = presetOverride || (spec ? spec.preset : 'radio');
+    const cacheKey = `${preset}|${text}`;
+    if (utteranceCache.has(cacheKey)) {
+      return utteranceCache.get(cacheKey);
     }
-    const spec = dialogueLines && dialogueLines[lineId] ? dialogueLines[lineId] : null;
-    const text = spec ? spec.text : lineId;
-    const preset = spec ? spec.preset : 'radio';
     let utt = null;
     if (voicePlayer && typeof voicePlayer.getUtterance === 'function') {
-      utt = voicePlayer.getUtterance(lineId, { preset });
+      utt = voicePlayer.getUtterance(spec ? lineIdOrText : text, { preset });
     } else if (typeof synthesizeUtterance === 'function') {
       utt = synthesizeUtterance(text, { preset });
     }
     if (utt) {
-      utteranceCache.set(lineId, utt);
+      utteranceCache.set(cacheKey, utt);
     }
     return utt;
   }
@@ -150,6 +242,7 @@ export function createStory(options = {}) {
   let housesLit = 0;
   let twistActive = false;
 
+  let watchStartedAt = -1;
   let introFired = false;
   let bellFired = false;
   let act4Started = false;
@@ -164,6 +257,14 @@ export function createStory(options = {}) {
   let whisperFired = false;
   let lanternDieFired = false;
 
+  // Manual interactive House #4 two-ending state (unused in ?demo=1)
+  let act5ChoiceActive = false;
+  let choiceStartTime = -1;
+  let choiceStartDoorDist = 99;
+  let fleeWarningFired = false;
+  let endingId = null; // null | 'answered' | 'left_behind'
+  let endingStartTime = -1;
+
   let lastElapsedSec = 0;
   let lastLanternEquipped = null;
   let lastLanternLogMs = -9999;
@@ -171,7 +272,7 @@ export function createStory(options = {}) {
   // Active voice subtitle playback tracker (simulation-clock anchored for 100% deterministic sync)
   let activeVoice = null; // { id, preset, text, startSec, utterance }
 
-  // Brief manual inspect note (non-voiced, never overrides active voice line)
+  // Brief manual inspect note (non-voiced, replaced immediately on new [E] inspect)
   let activeNote = null; // { id, text, startSec, durationSec }
 
   // Deterministic monotonic audio event timeline
@@ -182,6 +283,7 @@ export function createStory(options = {}) {
     housesLit = 0;
     twistActive = false;
 
+    watchStartedAt = -1;
     introFired = false;
     bellFired = false;
     act4Started = false;
@@ -195,6 +297,13 @@ export function createStory(options = {}) {
     thunderFired = false;
     whisperFired = false;
     lanternDieFired = false;
+
+    act5ChoiceActive = false;
+    choiceStartTime = -1;
+    choiceStartDoorDist = 99;
+    fleeWarningFired = false;
+    endingId = null;
+    endingStartTime = -1;
 
     lastElapsedSec = 0;
     lastLanternEquipped = null;
@@ -231,14 +340,15 @@ export function createStory(options = {}) {
     logSfx(id, params, timeMs);
   }
 
-  function fireVoice(lineId, elapsedSec) {
-    const spec = dialogueLines && dialogueLines[lineId] ? dialogueLines[lineId] : null;
-    const preset = spec ? spec.preset : lineId === 'whisper' ? 'whisper' : 'radio';
-    const text = spec ? spec.text : String(lineId);
-    const utterance = getCachedUtterance(lineId);
+  function fireVoice(lineId, elapsedSec, customText = null, presetOverride = null) {
+    const spec = !customText && dialogueLines && dialogueLines[lineId] ? dialogueLines[lineId] : null;
+    const preset = presetOverride || (spec ? spec.preset : lineId === 'whisper' ? 'whisper' : 'radio');
+    const text = customText || (spec ? spec.text : String(lineId));
+    const synthArg = customText ? text : lineId;
+    const utterance = getCachedUtterance(synthArg, preset);
 
     if (voicePlayer && typeof voicePlayer.play === 'function') {
-      voicePlayer.play(lineId, { preset });
+      voicePlayer.play(synthArg, { preset });
     }
 
     activeVoice = {
@@ -249,9 +359,10 @@ export function createStory(options = {}) {
       utterance,
     };
 
-    const words = utterance && Array.isArray(utterance.words)
-      ? utterance.words.map((w) => ({ word: w.word, startMs: w.startMs, endMs: w.endMs }))
-      : [];
+    const words =
+      utterance && Array.isArray(utterance.words)
+        ? utterance.words.map((w) => ({ word: w.word, startMs: w.startMs, endMs: w.endMs }))
+        : [];
     const durationMs = utterance && Number.isFinite(utterance.durationMs) ? utterance.durationMs : 2500;
 
     audioTimeline.push({
@@ -265,7 +376,9 @@ export function createStory(options = {}) {
     });
   }
 
-  function buildSubtitleSnapshot(elapsedSec) {
+  function buildSubtitleSnapshot(elapsedSec, endingOpacity = 0) {
+    const endFade = clamp(1 - endingOpacity * 1.4, 0, 1);
+
     if (activeVoice) {
       const elapsedMs = (elapsedSec - activeVoice.startSec) * 1000;
       const utt = activeVoice.utterance;
@@ -280,7 +393,7 @@ export function createStory(options = {}) {
           elapsedMs > durationMs + holdTailMs
             ? 1 - smoothstep(durationMs + holdTailMs, totalVisibleMs, elapsedMs)
             : 1;
-        const opacity = clamp(fadeIn * fadeOut, 0, 1);
+        const opacity = clamp(fadeIn * fadeOut * endFade, 0, 1);
 
         const tel = utt
           ? sampleTelemetry(utt, elapsedMs)
@@ -317,7 +430,7 @@ export function createStory(options = {}) {
     if (activeNote) {
       const age = elapsedSec - activeNote.startSec;
       if (age >= 0 && age <= activeNote.durationSec) {
-        const fadeIn = smoothstep(0, 0.2, age);
+        const fadeIn = smoothstep(0, 0.16, age);
         const fadeOut =
           age > activeNote.durationSec - 0.45
             ? 1 - smoothstep(activeNote.durationSec - 0.45, activeNote.durationSec, age)
@@ -330,7 +443,7 @@ export function createStory(options = {}) {
           words,
           activeWordIndex: words.length - 1,
           finished: true,
-          opacity: clamp(fadeIn * fadeOut, 0, 1),
+          opacity: clamp(fadeIn * fadeOut * endFade, 0, 1),
           elapsedMs: age * 1000,
           durationMs: activeNote.durationSec * 1000,
           telemetry: { energy: 0.02, f1: 480, f2: 1420, f3: 2450, voiced: false },
@@ -343,67 +456,80 @@ export function createStory(options = {}) {
   }
 
   function evaluateManualInspect(px, pz, inspectPressed, elapsedSec) {
-    // Near House #4 porch before Act 5 triggers
+    // Ending already triggered: hide all interact prompts
+    if (endingId) {
+      return { prompt: null, target: null };
+    }
+
+    // Act 5 manual choice active: show interactive House #4 doorway / escape prompt
     const dPorch = dist2D(px, pz, WORLD_WAYPOINTS.house4Porch.x, WORLD_WAYPOINTS.house4Porch.z);
-    if (act4Started && !act5Started && dPorch <= 3.6) {
-      return { prompt: '[E] Inspect the fourth door', target: 'house4' };
-    }
-
-    // Near starting signpost
-    const dSign = dist2D(px, pz, WORLD_WAYPOINTS.signpost.x, WORLD_WAYPOINTS.signpost.z);
-    if (dSign <= 2.4) {
-      if (inspectPressed && !activeVoice) {
-        activeNote = {
-          id: 'note_signpost',
-          text: 'Alder Creek. Three cottages east of the bridge.',
-          startSec: elapsedSec,
-          durationSec: 2.8,
+    if (act5ChoiceActive) {
+      if (dPorch <= 5.5) {
+        return {
+          prompt: '[E] Step inside   \u00B7   Or flee back across the bridge',
+          target: 'house4_choice',
         };
       }
-      return { prompt: '[E] Read weathered signpost', target: 'signpost' };
+      return {
+        prompt: 'Keep running back across the bridge',
+        target: 'flee_bridge',
+      };
     }
 
-    // Near Cottage 1 / 2 / 3 yards
-    const dC1 = dist2D(px, pz, WORLD_WAYPOINTS.cottage1.triggerX, WORLD_WAYPOINTS.cottage1.triggerZ);
-    if (dC1 <= 2.6) {
-      if (inspectPressed && !activeVoice) {
-        activeNote = {
-          id: 'note_cottage1',
-          text: 'Warm tallow behind the shutters. All quiet inside.',
-          startSec: elapsedSec,
-          durationSec: 2.6,
-        };
-      }
-      return { prompt: '[E] Check first cottage', target: 'cottage1' };
+    // House #4 porch prompt before Act 5 triggers
+    if (act4Started && !act5Started && dPorch <= 3.8) {
+      return { prompt: '[E] Approach the fourth door', target: 'house4' };
     }
 
-    const dC2 = dist2D(px, pz, WORLD_WAYPOINTS.cottage2.triggerX, WORLD_WAYPOINTS.cottage2.triggerZ);
-    if (dC2 <= 2.6) {
-      if (inspectPressed && !activeVoice) {
-        activeNote = {
-          id: 'note_cottage2',
-          text: 'Hearth smoke curls into the rain. Second window accounted for.',
-          startSec: elapsedSec,
-          durationSec: 2.6,
-        };
+    // Find closest landmark within 3.4u so nearby clues (campfire / signpost / well) never conflict
+    let bestSpot = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < MANUAL_INSPECT_SPOTS.length; i++) {
+      const spot = MANUAL_INSPECT_SPOTS[i];
+      const d = dist2D(px, pz, spot.x, spot.z);
+      if (d <= spot.radius && d < bestDist) {
+        bestDist = d;
+        bestSpot = spot;
       }
-      return { prompt: '[E] Check second cottage', target: 'cottage2' };
     }
 
-    const dC3 = dist2D(px, pz, WORLD_WAYPOINTS.cottage3.triggerX, WORLD_WAYPOINTS.cottage3.triggerZ);
-    if (dC3 <= 2.6) {
-      if (inspectPressed && !activeVoice) {
+    if (bestSpot) {
+      if (inspectPressed) {
+        // Immediately replace any existing note (active voice transmissions still hold audio priority)
         activeNote = {
-          id: 'note_cottage3',
-          text: 'Third cottage lamp burning steady. The lane should end here.',
+          id: bestSpot.id,
+          text: bestSpot.text,
           startSec: elapsedSec,
-          durationSec: 2.8,
+          durationSec: bestSpot.durationSec,
         };
       }
-      return { prompt: '[E] Check third cottage', target: 'cottage3' };
+      return { prompt: bestSpot.prompt, target: bestSpot.id };
     }
 
     return { prompt: null, target: null };
+  }
+
+  function computeManualObjective() {
+    if (endingId) return null;
+    if (act5ChoiceActive) {
+      return 'The lantern is out \u00B7 [E] Step inside \u2014 or flee back across the bridge';
+    }
+    if (act5Started) {
+      return 'House four should be empty \u00B7 Watch the doorway';
+    }
+    if (act4Started) {
+      return 'House four should be empty \u00B7 Approach the porch \u2014 or turn back';
+    }
+    if (housesLit >= 3) {
+      return 'All 3 houses accounted for \u00B7 Investigate the mist ahead';
+    }
+    if (housesLit === 2) {
+      return 'Check the third cottage along the east lane (2 / 3 verified)';
+    }
+    if (housesLit === 1) {
+      return 'Cross the mill bridge to the east bank (1 / 3 verified)';
+    }
+    return 'Patrol northeast along the lane \u00B7 Verify 3 occupied cottages';
   }
 
   function update(dt, elapsedSimSec, context = {}) {
@@ -418,6 +544,11 @@ export function createStory(options = {}) {
     const inspectPressed = Boolean(context.inspectPressed);
     const isDemo = Boolean(context.isDemo);
     const demoPhase = context.demoPhase || '';
+    const started = isDemo ? true : typeof context.started === 'boolean' ? context.started : true;
+
+    if (started && watchStartedAt < 0) {
+      watchStartedAt = isDemo ? 0 : t;
+    }
 
     // Auto-log lantern toggle SFX if lanternEquipped changed and main.js didn't already log it
     if (lastLanternEquipped !== null && lanternEquipped !== lastLanternEquipped) {
@@ -429,9 +560,39 @@ export function createStory(options = {}) {
     lastLanternEquipped = lanternEquipped;
 
     // -----------------------------------------------------------------------
-    // Act 1: Opening radio transmission at t >= 0.55s
+    // Manual Pre-Start Title Veil (!isDemo && !started)
+    // Hold Act 1 intro radio until user clicks / presses a key to unlock audio!
     // -----------------------------------------------------------------------
-    if (!introFired && t >= 0.55) {
+    if (!isDemo && !started) {
+      return {
+        timeLabel: '03:14 AM',
+        housesLit,
+        housesTotal: 3,
+        twistActive: false,
+        mistParting: 0,
+        house4DoorOpen: 0,
+        lightningFlash: 0,
+        tension: 0,
+        cameraZoom: 0,
+        lanternDying: 0,
+        silhouetteAdvance: 0,
+        subtitle: null,
+        inspectPrompt: null,
+        controlsOpacity: 0,
+        fadeOutBlack: 0,
+        showStartOverlay: true,
+        objectiveText: null,
+        ending: null,
+        act: 1,
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // Act 1: Opening radio transmission
+    // ?demo=1: exact t >= 0.55s | manual: 0.45s after watchStartedAt (audio unlocked!)
+    // -----------------------------------------------------------------------
+    const introThresholdPassed = isDemo ? t >= 0.55 : t - watchStartedAt >= 0.45;
+    if (!introFired && introThresholdPassed) {
       introFired = true;
       fireVoice('intro', t);
     }
@@ -489,7 +650,7 @@ export function createStory(options = {}) {
     // Act 5: House #4 porch climax (door creak, lightning silhouette, whisper, lantern dies)
     // -----------------------------------------------------------------------
     const dPorch = dist2D(px, pz, WORLD_WAYPOINTS.house4Porch.x, WORLD_WAYPOINTS.house4Porch.z);
-    const triggerAct5Manual = !isDemo && (dPorch <= 2.4 || (inspectPressed && dPorch <= 3.6));
+    const triggerAct5Manual = !isDemo && (dPorch <= 2.4 || (inspectPressed && dPorch <= 3.8));
     const triggerAct5Demo = isDemo && (demoPhase === 'act5_porch' || demoPhase === 'finale');
 
     if (!act5Started && (triggerAct5Manual || triggerAct5Demo)) {
@@ -509,6 +670,8 @@ export function createStory(options = {}) {
     let lightningFlash = 0;
     let lanternDying = 0;
     let fadeOutBlack = 0;
+    let silhouetteAdvance = 0;
+    let ending = null;
 
     if (act5Started) {
       const a5 = Math.max(0, t - act5StartTime);
@@ -555,9 +718,81 @@ export function createStory(options = {}) {
         lanternDying = clamp((a5 - 5.4) / 1.9, 0, 1);
       }
 
-      // +7.45s: Soft slate-void rain vignette closes in at the very end of the climax
-      if (a5 >= 7.45) {
-        fadeOutBlack = smootherstep(7.45, 8.1, a5) * 0.74;
+      if (isDemo) {
+        // ?demo=1 keeps exact original finale rain-vignette fade
+        if (a5 >= 7.45) {
+          fadeOutBlack = smootherstep(7.45, 8.1, a5) * 0.74;
+        }
+      } else {
+        // Manual Mode Interactive Two-Ending Climax (opens at a5 >= 5.2s)
+        const dDoor = dist2D(px, pz, WORLD_WAYPOINTS.house4.doorWorldX, WORLD_WAYPOINTS.house4.doorWorldZ);
+
+        if (!act5ChoiceActive && !endingId && a5 >= 5.2) {
+          act5ChoiceActive = true;
+          choiceStartTime = t;
+          choiceStartDoorDist = dDoor;
+        }
+
+        if (act5ChoiceActive && !endingId) {
+          // Relax tension camera zoom smoothly if the watchman turns and flees back west
+          const retreatZoomFactor = smoothstep(16.2, 20.6, px);
+          cameraZoom *= retreatZoomFactor;
+
+          const pressedEnterDoor = inspectPressed && dPorch <= 3.8;
+          const steppedIntoThreshold =
+            choiceStartDoorDist > 1.25
+              ? dDoor <= 1.25
+              : dDoor <= 1.25 && dDoor < choiceStartDoorDist - 0.15;
+
+          if (pressedEnterDoor || steppedIntoThreshold) {
+            // ENDING I: ANSWERED
+            endingId = 'answered';
+            endingStartTime = t;
+            act5ChoiceActive = false;
+            fireSfx('bassSting', { intensity: 1.0 }, t);
+            fireSfx('radioStatic', { durationSec: 0.9 }, t);
+          } else {
+            // Fleeing west toward the timber bridge
+            if (!fleeWarningFired && px <= 15.0) {
+              fleeWarningFired = true;
+              fireSfx('bell', { volume: 0.82 }, t);
+              fireVoice('flee_radio', t, FLEE_RADIO_TEXT, 'radio');
+            }
+            if (px <= 5.5) {
+              // ENDING II: LEFT BEHIND
+              endingId = 'left_behind';
+              endingStartTime = t;
+              act5ChoiceActive = false;
+            }
+          }
+        }
+
+        // Drive ending sequence animations & editorial overlay
+        if (endingId === 'answered') {
+          const eTime = Math.max(0, t - endingStartTime);
+          cameraZoom = 1.0;
+          silhouetteAdvance = smootherstep(0.0, 1.32, eTime);
+          lightningFlash = Math.max(lightningFlash, evaluateAnsweredStrobe(eTime));
+          fadeOutBlack = smootherstep(1.15, 1.88, eTime) * 0.94;
+          ending = {
+            id: 'answered',
+            numeral: 'ENDING I OF II',
+            title: 'ANSWERED',
+            epilogue: 'At dawn, four lanterns were found burning on the river road.',
+            opacity: smootherstep(1.55, 2.35, eTime),
+          };
+        } else if (endingId === 'left_behind') {
+          const eTime = Math.max(0, t - endingStartTime);
+          cameraZoom = 0;
+          fadeOutBlack = smootherstep(0.15, 1.35, eTime) * 0.92;
+          ending = {
+            id: 'left_behind',
+            numeral: 'ENDING II OF II',
+            title: 'LEFT BEHIND',
+            epilogue: "You crossed the creek before four o'clock. Behind you, the fourth window went dark.",
+            opacity: smootherstep(0.95, 1.85, eTime),
+          };
+        }
       }
     }
 
@@ -573,14 +808,19 @@ export function createStory(options = {}) {
     if (isDemo) {
       // Visible cleanly during opening beat (including t=2.4s start_campfire), fades out before Cottage 1
       controlsOpacity = 0.78 * (1 - smoothstep(3.6, 5.1, t));
+    } else if (endingId) {
+      controlsOpacity = 0;
     } else {
+      const sinceStart = Math.max(0, t - watchStartedAt);
       const movedFromStart = dist2D(px, pz, WORLD_WAYPOINTS.start.x, WORLD_WAYPOINTS.start.z);
-      const timeFade = 1 - smoothstep(6.0, 9.5, t);
+      const timeFade = 1 - smoothstep(6.0, 9.5, sinceStart);
       const moveFade = 1 - smoothstep(2.2, 5.2, movedFromStart);
       controlsOpacity = clamp(Math.min(timeFade, moveFade), 0, 1);
     }
 
-    const subtitle = buildSubtitleSnapshot(t);
+    const endingOpacity = ending ? ending.opacity : 0;
+    const subtitle = buildSubtitleSnapshot(t, endingOpacity);
+    const objectiveText = isDemo ? null : computeManualObjective();
 
     return {
       timeLabel: '03:14 AM',
@@ -593,10 +833,14 @@ export function createStory(options = {}) {
       tension,
       cameraZoom,
       lanternDying,
+      silhouetteAdvance,
       subtitle,
       inspectPrompt,
       controlsOpacity,
       fadeOutBlack,
+      showStartOverlay: false,
+      objectiveText,
+      ending,
       act,
     };
   }
